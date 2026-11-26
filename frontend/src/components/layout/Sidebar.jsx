@@ -41,8 +41,11 @@ export default function Sidebar() {
         <NavLink className={linkClasses} to="/sprint" onClick={(event) => !activeProject && event.preventDefault()}>
           <span className={!activeProject ? 'text-slate-600' : ''}>Sprints &amp; Analytics</span>
         </NavLink>
-        <NavLink className={linkClasses} to="/ai" onClick={(event) => !activeProject && event.preventDefault()}>
+        <NavLink className={linkClasses} end to="/ai" onClick={(event) => !activeProject && event.preventDefault()}>
           <span className={!activeProject ? 'text-slate-600' : ''}>AI Assistant</span>
+        </NavLink>
+        <NavLink className={linkClasses} to="/ai/history" onClick={(event) => !activeProject && event.preventDefault()}>
+          <span className={!activeProject ? 'text-slate-600' : ''}>AI History</span>
         </NavLink>
         <NavLink className={linkClasses} to="/notifications">Notifications</NavLink>
         <NavLink className={linkClasses} to="/members" onClick={(event) => !activeProject && event.preventDefault()}>

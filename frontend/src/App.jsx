@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import SprintPage from './pages/SprintPage';
 import AIPage from './pages/AIPage';
+import AIHistoryPage from './pages/AIHistoryPage';
 import NotificationsPage from './pages/NotificationsPage';
 import MembersPage from './pages/MembersPage';
 
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/board" element={<BoardPage />} />
           <Route path="/sprint" element={<SprintPage />} />
           <Route path="/ai" element={<AIPage />} />
+          <Route path="/ai/history" element={<AIHistoryPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/members" element={<MembersPage />} />
         </Route>

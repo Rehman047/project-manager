@@ -25,8 +25,10 @@ class GeminiAIService(BaseAIService):
         self.db = db
         self.project_id = project_id
         self.fallback = fallback or FallbackAIService()
+        self.last_error: str | None = None
 
     def _call(self, feature: str, payload: dict, response_model, prompt: str, fallback_result):
+        self.last_error = None
         prompt_hash = hash_prompt(feature, payload)
         if self.db is not None and self.project_id is not None:
             cached = get_cached_response(self.db, self.project_id, feature, prompt_hash)
@@ -39,6 +41,7 @@ class GeminiAIService(BaseAIService):
                     logger.warning("Ignoring invalid cached response for %s", feature)
 
         if not settings.GEMINI_API_KEY:
+            self.last_error = "GEMINI_API_KEY not set"
             return fallback_result
 
         try:
@@ -70,6 +73,7 @@ class GeminiAIService(BaseAIService):
                 self.db.commit()
             return parsed
         except Exception as exc:
+            self.last_error = str(exc)[:300]
             logger.warning("Gemini %s failed: %s", feature, exc)
             return fallback_result
 

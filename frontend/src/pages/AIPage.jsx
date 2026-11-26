@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
@@ -134,10 +134,13 @@ export default function AIPage() {
 
   return (
     <section>
-      <div className="mb-7">
-        <p className="mb-1 text-sm font-semibold text-blue-600">AI workspace</p>
-        <h1 className="text-3xl font-bold text-slate-950">Turn project data into action</h1>
-        <p className="mt-2 text-slate-500">Generate work, plan capacity, identify risks, and prepare stand-ups.</p>
+      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-1 text-sm font-semibold text-blue-600">AI workspace</p>
+          <h1 className="text-3xl font-bold text-slate-950">Turn project data into action</h1>
+          <p className="mt-2 text-slate-500">Generate work, plan capacity, identify risks, and prepare stand-ups.</p>
+        </div>
+        <Link to="/ai/history" className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">View history</Link>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[230px_minmax(0,1fr)_minmax(320px,0.75fr)]">
@@ -184,7 +187,17 @@ export default function AIPage() {
         <div className="min-h-96 rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-sm">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="font-semibold">AI result</h2>
-            {result?.source && <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-medium text-emerald-300">{result.source}</span>}
+            {result?.source && (
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                result.source === 'gemini'
+                  ? 'bg-emerald-400/15 text-emerald-300'
+                  : result.source === 'cache'
+                    ? 'bg-blue-400/15 text-blue-300'
+                    : 'bg-amber-400/15 text-amber-300'
+              }`}>
+                {result.source === 'fallback' ? 'Offline rules' : result.source === 'gemini' ? 'Gemini' : 'Cache'}
+              </span>
+            )}
           </div>
           <AIResult tool={activeTool} result={result} />
         </div>

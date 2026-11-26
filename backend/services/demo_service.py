@@ -3,6 +3,7 @@ import uuid
 
 from sqlalchemy.orm import Session
 
+from models.ai_event import AIEvent
 from models.ai_log import AILog
 from models.comment import Comment
 from models.notification import Notification
@@ -591,6 +592,7 @@ def remove_demo_projects(db: Session, owner: User) -> list[str]:
             db.query(Comment).filter(Comment.work_item_id.in_(item_ids)).delete(synchronize_session=False)
 
         db.query(Notification).filter(Notification.project_id.in_(project_ids)).delete(synchronize_session=False)
+        db.query(AIEvent).filter(AIEvent.project_id.in_(project_ids)).delete(synchronize_session=False)
         db.query(AILog).filter(AILog.project_id.in_(project_ids)).delete(synchronize_session=False)
 
         # Delete child items before parent items to respect self-referential FK
