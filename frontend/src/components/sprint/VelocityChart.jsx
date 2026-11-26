@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import toast from 'react-hot-toast';
 
 import client from '../../api/client';
+import Card, { CardHeader } from '../ui/Card';
 
 export default function VelocityChart({ projectId }) {
   const [data, setData] = useState([]);
@@ -11,5 +12,18 @@ export default function VelocityChart({ projectId }) {
       .then(({ data: result }) => setData(result))
       .catch((error) => toast.error(error.response?.data?.detail || 'Unable to load velocity'));
   }, [projectId]);
-  return <div className="rounded-xl border bg-white p-4"><h2 className="mb-4 font-semibold">Velocity</h2><ResponsiveContainer width="100%" height={260}><BarChart data={data}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="name" /><YAxis /><Tooltip /><Bar dataKey="velocity" fill="#16a34a" /></BarChart></ResponsiveContainer></div>;
+  return (
+    <Card className="p-5">
+      <CardHeader title="Velocity" description="Completed points by sprint." className="mb-4" />
+      <ResponsiveContainer width="100%" height={260}>
+        <BarChart data={data}>
+          <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
+          <XAxis dataKey="name" stroke="#94a3b8" tickLine={false} axisLine={false} />
+          <YAxis stroke="#94a3b8" tickLine={false} axisLine={false} />
+          <Tooltip />
+          <Bar dataKey="velocity" fill="#2563eb" radius={[6, 6, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </Card>
+  );
 }

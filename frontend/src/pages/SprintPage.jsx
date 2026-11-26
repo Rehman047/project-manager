@@ -6,6 +6,11 @@ import client from '../api/client';
 import BurndownChart from '../components/sprint/BurndownChart';
 import SprintCard from '../components/sprint/SprintCard';
 import VelocityChart from '../components/sprint/VelocityChart';
+import Button from '../components/ui/Button';
+import Card, { CardHeader } from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import { Input } from '../components/ui/FormControls';
+import PageHeader from '../components/ui/PageHeader';
 import { useProjectStore } from '../store/projectStore';
 
 export default function SprintPage() {
@@ -46,20 +51,45 @@ export default function SprintPage() {
   };
   return (
     <section className="space-y-6">
-      <div className="flex items-end justify-between">
-        <div><p className="mb-1 text-sm font-semibold text-blue-600">Delivery</p><h1 className="text-3xl font-bold text-slate-950">Sprints &amp; Analytics</h1></div>
-        <button className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white" onClick={() => setShowCreate(true)}>+ Create sprint</button>
-      </div>
+      <PageHeader
+        eyebrow="Delivery"
+        title="Sprints & Analytics"
+        subtitle="Plan delivery windows and follow sprint progress."
+        actions={<Button onClick={() => setShowCreate(true)}>+ Create sprint</Button>}
+      />
       {showCreate && (
-        <form onSubmit={createSprint} className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
-          <div><label className="mb-2 block text-sm font-medium">Sprint name</label><input required className="w-full rounded-lg border p-3" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Sprint 1" /></div>
-          <div><label className="mb-2 block text-sm font-medium">Goal</label><input className="w-full rounded-lg border p-3" value={form.goal} onChange={(event) => setForm({ ...form, goal: event.target.value })} placeholder="What will the team deliver?" /></div>
-          <div><label className="mb-2 block text-sm font-medium">Start date</label><input type="date" className="w-full rounded-lg border p-3" value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} /></div>
-          <div><label className="mb-2 block text-sm font-medium">End date</label><input type="date" className="w-full rounded-lg border p-3" value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} /></div>
-          <div className="flex gap-3 md:col-span-2"><button disabled={creating} className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white" type="submit">{creating ? 'Creating…' : 'Create sprint'}</button><button type="button" className="rounded-lg border px-4 py-2" onClick={() => setShowCreate(false)}>Cancel</button></div>
-        </form>
+        <Card className="p-5 sm:p-6">
+          <CardHeader title="Create sprint" description="Choose a clear time window for your team's work." className="mb-5" />
+          <form onSubmit={createSprint} className="grid gap-4 md:grid-cols-2">
+            <Input label="Sprint name" name="name" required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder="Sprint 1" />
+            <Input label="Goal" name="goal" value={form.goal} onChange={(event) => setForm({ ...form, goal: event.target.value })} placeholder="What will the team deliver?" />
+            <Input label="Start date" name="start_date" type="date" required value={form.start_date} onChange={(event) => setForm({ ...form, start_date: event.target.value })} />
+            <Input label="End date" name="end_date" type="date" required min={form.start_date || undefined} value={form.end_date} onChange={(event) => setForm({ ...form, end_date: event.target.value })} />
+            <p className="text-sm text-slate-500 md:col-span-2">Sprint dates set the burndown chart range. Task due dates are set on each task and are independent.</p>
+            <div className="flex gap-2 md:col-span-2">
+              <Button loading={creating} type="submit">{creating ? 'Creating…' : 'Create sprint'}</Button>
+              <Button variant="secondary" type="button" onClick={() => setShowCreate(false)}>Cancel</Button>
+            </div>
+          </form>
+        </Card>
       )}
-      {activeSprint ? <><SprintCard sprint={activeSprint} projectId={activeProject.id} onUpdated={updateSprint} /><div className="grid gap-6 lg:grid-cols-2"><BurndownChart projectId={activeProject.id} sprintId={activeSprint.id} /><VelocityChart projectId={activeProject.id} /></div></> : <div className="rounded-xl border border-dashed bg-white p-10 text-center text-gray-500">No sprints yet. Create one to begin planning.</div>}
+      {activeSprint ? (
+        <div className="space-y-6">
+          <SprintCard sprint={activeSprint} projectId={activeProject.id} onUpdated={updateSprint} />
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BurndownChart projectId={activeProject.id} sprintId={activeSprint.id} />
+            <VelocityChart projectId={activeProject.id} />
+          </div>
+        </div>
+      ) : (
+        <Card>
+          <EmptyState
+            title="No sprints yet."
+            description="Create a sprint to start planning and tracking delivery."
+            action={<Button onClick={() => setShowCreate(true)}>+ Create sprint</Button>}
+          />
+        </Card>
+      )}
     </section>
   );
 }
