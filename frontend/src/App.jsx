@@ -16,6 +16,8 @@ import NotificationsPage from './pages/NotificationsPage';
 import ProfilePage from './pages/ProfilePage';
 import MembersPage from './pages/MembersPage';
 import MyTasksPage from './pages/MyTasksPage';
+import ReportsPage from './pages/ReportsPage';
+import CalendarPage from './pages/CalendarPage';
 
 export default function App() {
   return (
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="/backlog" element={<BacklogPage />} />
           <Route path="/board" element={<BoardPage />} />
           <Route path="/sprint" element={<SprintPage />} />
+          <Route path="/reports" element={<ReportsPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/retro" element={<RetroPage />} />
           <Route path="/ai" element={<AIPage />} />
           <Route path="/ai/history" element={<AIHistoryPage />} />
