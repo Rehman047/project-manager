@@ -94,7 +94,7 @@ class GeminiAIService(BaseAIService):
         instruction = (
             "Convert this request into one project work item. Return strict JSON with title, description, "
             "type (epic/story/task/bug), priority (low/medium/high/urgent), story_points (integer), "
-            "labels (string array), and source ('gemini'). Request: " + prompt
+            "labels (string array), and source ('gemini' placeholder). Request: " + prompt
         )
         return self._call("create-task", {"prompt": prompt}, AITaskCreateResponse, instruction, fallback)
 
@@ -104,7 +104,8 @@ class GeminiAIService(BaseAIService):
         instruction = (
             "Break this project work item into 4-5 actionable subtasks. Return strict JSON with parent_id "
             f"'{work_item.id}', items containing title, description, type, priority, story_points, labels, "
-            f"and source 'gemini'. Work item title: {work_item.title}. Description: {work_item.description or ''}"
+            "and source 'gemini' as a placeholder. "
+            f"Work item title: {work_item.title}. Description: {work_item.description or ''}"
         )
         return self._call("breakdown-epic", payload, AIBreakdownResponse, instruction, fallback)
 
@@ -115,7 +116,7 @@ class GeminiAIService(BaseAIService):
         instruction = (
             f"Plan a sprint for capacity {capacity_points}. Choose items greedily by priority and fit. "
             "Return strict JSON with recommended_items (work_item_id, title, story_points, priority, reason), "
-            "total_points, rationale, and source 'gemini'. Available items: " + json.dumps(work_items)
+            "total_points, rationale, and source 'gemini' as a placeholder. Available items: " + json.dumps(work_items)
         )
         return self._call("plan-sprint", payload, AISprintPlanResponse, instruction, fallback)
 
@@ -130,7 +131,7 @@ class GeminiAIService(BaseAIService):
         instruction = (
             "Detect delivery risks from these work items. Return strict JSON with risks (severity "
             "low/medium/high, category, title, description, affected_item_ids, mitigation), health_score "
-            "(0-100), and source 'gemini'. Items: " + json.dumps(work_items)
+            "(0-100), and source 'gemini' as a placeholder. Items: " + json.dumps(work_items)
         )
         return self._call("detect-risks", payload, AIRiskResponse, instruction, fallback)
 
@@ -140,7 +141,8 @@ class GeminiAIService(BaseAIService):
         work_items = [{"title": item.title, "status": item.status, "priority": item.priority} for item in items]
         instruction = (
             "Generate a concise stand-up summary from these work items. Return strict JSON with headline, "
-            "completed_highlights, in_progress_highlights, blockers, standup_markdown, and source 'gemini'. "
+            "completed_highlights, in_progress_highlights, blockers, standup_markdown, and source "
+            "'gemini' as a placeholder. "
             "Items: " + json.dumps(work_items)
         )
         return self._call("generate-summary", payload, AISummaryResponse, instruction, fallback)

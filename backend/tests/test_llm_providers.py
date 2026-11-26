@@ -52,7 +52,7 @@ def test_gemini_retries_503_twice_then_groq_succeeds(monkeypatch):
         calls.append((url, kwargs))
         if "generativelanguage.googleapis.com" in url:
             return _gemini_response("", status_code=503)
-        return _groq_response(_task_json("groq"))
+        return _groq_response(_task_json("gemini"))
 
     monkeypatch.setattr("ai.llm_providers.requests.post", post)
 
