@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { Activity, ArrowLeft, Database, Sparkles, WifiOff, Zap } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
+import Skeleton from '../components/ui/Skeleton';
+import StatCard from '../components/ui/StatCard';
 import { useProjectStore } from '../store/projectStore';
 
 const PAGE_SIZE = 50;
@@ -72,52 +79,25 @@ export default function AIHistoryPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-1 text-sm font-semibold text-blue-600">AI telemetry</p>
-          <h1 className="text-3xl font-bold text-slate-950">AI Call History</h1>
-          <p className="mt-2 text-slate-500">Audit model usage, cache hits, fallback behavior, and response times.</p>
-        </div>
-        <Link
-          to="/ai"
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
-        >
-          ← Back to AI Assistant
-        </Link>
-      </div>
+      <PageHeader
+        eyebrow="AI telemetry"
+        title="AI Call History"
+        subtitle="Audit model usage, cache hits, fallback behavior, and response times."
+        actions={<Link to="/ai" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"><ArrowLeft size={16} /> Back to AI Assistant</Link>}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Total calls</p>
-          <p className="mt-2 text-3xl font-bold text-slate-950">{stats.total}</p>
-          <p className="mt-1 text-xs text-slate-500">Avg response: {Math.round(stats.avg_duration_ms || 0)} ms</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">Gemini</p>
-          <p className="mt-2 text-3xl font-bold text-emerald-700">{pct(stats.gemini, stats.total)}%</p>
-          <p className="mt-1 text-xs text-slate-500">{stats.gemini} live model calls</p>
-        </div>
-        <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-purple-700">Groq</p>
-          <p className="mt-2 text-3xl font-bold text-purple-700">{pct(stats.groq, stats.total)}%</p>
-          <p className="mt-1 text-xs text-purple-800/80">{stats.groq} backup model calls</p>
-        </div>
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">Cache</p>
-          <p className="mt-2 text-3xl font-bold text-blue-700">{pct(stats.cache, stats.total)}%</p>
-          <p className="mt-1 text-xs text-slate-500">{stats.cache} cached responses</p>
-        </div>
-        <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">Offline rules</p>
-          <p className="mt-2 text-3xl font-bold text-amber-700">{pct(stats.fallback, stats.total)}%</p>
-          <p className="mt-1 text-xs text-amber-800/80">{stats.fallback} fallback calls</p>
-        </div>
+        <StatCard label="Total calls" value={stats.total} icon={Activity} trend={`Avg response: ${Math.round(stats.avg_duration_ms || 0)} ms`} />
+        <StatCard label="Gemini" value={`${pct(stats.gemini, stats.total)}%`} icon={Sparkles} trend={`${stats.gemini} live model calls`} />
+        <StatCard label="Groq" value={`${pct(stats.groq, stats.total)}%`} icon={Zap} trend={`${stats.groq} backup model calls`} />
+        <StatCard label="Cache" value={`${pct(stats.cache, stats.total)}%`} icon={Database} trend={`${stats.cache} cached responses`} />
+        <StatCard label="Offline rules" value={`${pct(stats.fallback, stats.total)}%`} icon={WifiOff} trend={`${stats.fallback} fallback calls`} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <Card className="flex flex-wrap items-center gap-3 p-4">
         <select
           aria-label="Filter by feature"
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           value={feature}
           onChange={(event) => {
             setFeature(event.target.value);
@@ -132,7 +112,7 @@ export default function AIHistoryPage() {
 
         <select
           aria-label="Filter by source"
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700"
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           value={source}
           onChange={(event) => {
             setSource(event.target.value);
@@ -147,9 +127,10 @@ export default function AIHistoryPage() {
         </select>
 
         {(feature || source) && (
-          <button
+          <Button
             type="button"
-            className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setFeature('');
               setSource('');
@@ -157,20 +138,20 @@ export default function AIHistoryPage() {
             }}
           >
             Clear
-          </button>
+          </Button>
         )}
 
         <span className="ml-auto text-sm text-slate-500">
           Showing {items.length} of {total} events
         </span>
-      </div>
+      </Card>
 
       {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
-          {loading ? 'Loading AI call history…' : 'No AI calls recorded yet for the selected filters.'}
-        </div>
+        loading
+          ? <Card className="space-y-3 p-6"><Skeleton className="h-5 w-48" /><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-3/4" /></Card>
+          : <Card><EmptyState title="No AI calls recorded yet" description="No events match the selected filters." icon={Activity} /></Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <Card className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
@@ -186,14 +167,14 @@ export default function AIHistoryPage() {
               {items.map((row) => {
                 const badge = SOURCE_BADGES[row.source] || {
                   label: row.source,
-                  className: 'bg-slate-100 text-slate-700',
+                  className: 'bg-blue-100 text-blue-800',
                 };
                 return (
-                  <tr key={row.id} className="hover:bg-slate-50/70">
+                  <tr key={row.id} className="transition-colors hover:bg-blue-50/50">
                     <td className="whitespace-nowrap px-4 py-3 text-slate-600">
                       {new Date(row.created_at).toLocaleString()}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-900">
+                    <td className="whitespace-nowrap px-4 py-3 font-medium text-blue-900">
                       {FEATURE_LABELS[row.feature] || row.feature}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">
@@ -211,30 +192,32 @@ export default function AIHistoryPage() {
               })}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
 
       {total > PAGE_SIZE && (
         <div className="flex items-center justify-between">
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             disabled={!hasPrev || loading}
             onClick={() => setOffset((current) => Math.max(0, current - PAGE_SIZE))}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Previous
-          </button>
+          </Button>
           <span className="text-sm text-slate-500">
             Page {Math.floor(offset / PAGE_SIZE) + 1} of {Math.max(1, Math.ceil(total / PAGE_SIZE))}
           </span>
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="sm"
             disabled={!hasNext || loading}
             onClick={() => setOffset((current) => current + PAGE_SIZE)}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Next
-          </button>
+          </Button>
         </div>
       )}
     </section>
