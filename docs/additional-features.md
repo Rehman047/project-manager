@@ -4,7 +4,7 @@ This document describes the additional features added to the AI-Powered Project 
 
 ## Database Table Creation Note
 
-The repository includes `backend/alembic/env.py` and `backend/alembic/script.py.mako` as placeholders, with no `alembic.ini` file and no `alembic/versions/` migration directory, and `backend/main.py` does not run `Base.metadata.create_all`. New models (`AIEvent` and `RetroItem`) subclass `TimestampedUUIDBase` and are imported in `backend/models/__init__.py` so `Base.metadata` includes them. Tables are created using SQLAlchemy metadata via `backend/scripts/create_tables.py` (`python -m scripts.create_tables` from `backend/`).
+On application startup, the FastAPI lifespan handler runs `Base.metadata.create_all(bind=engine)` after importing all models. SQLAlchemy creates missing tables only; it does not drop or alter existing tables. If the database cannot be reached, startup logs a clear database-initialization error and fails. `backend/scripts/create_tables.py` remains available for explicitly creating missing tables (`python -m scripts.create_tables` from `backend/`).
 
 ---
 
@@ -62,7 +62,7 @@ None. Populates existing `users`, `projects`, `project_members`, `sprints`, `wor
 
 ### Main Flow
 1. User clicks **Load demo data** on `/` (or runs `python -m scripts.seed_demo <user@email.com>` from `backend/`).
-2. `seed_demo_projects` ensures synthetic teammates (`demo.alice@demo.local` as `admin`, `demo.bob@demo.local` as `member`, `demo.carol@demo.local` as `viewer`, password `Demo@1234`) exist.
+2. `seed_demo_projects` ensures synthetic teammates (`demo.alice@example.com` as `admin`, `demo.bob@example.com` as `member`, `demo.carol@example.com` as `viewer`, password `Demo@1234`) exist.
 3. For each of `[Demo] Healthy Team`, `[Demo] Overloaded Sprint`, and `[Demo] Late and Blocked` not already owned by the user, it creates the project, adds the owner (`pm`) and teammates, creates 3 closed sprints with historical velocities, 1 active sprint (started 8 days ago, ending in 6 days), ~8 active items, ~8-10 backlog items, 2 epics with child items via `parent_id`, labels, comments, notifications, and 3 retrospective items per category on the latest closed sprint.
 4. Clicking **Remove demo data** asks for confirmation, calls `DELETE /api/demo`, deletes child records in foreign-key order (`comments`, `notifications`, `retro_items`, `ai_events`, `ai_logs`, child `work_items` before parents, `sprints`, `project_members`, `projects`), clears `activeProject` if a removed demo project was active, and removes demo users only if they belong to no remaining projects.
 
@@ -71,7 +71,7 @@ None. Populates existing `users`, `projects`, `project_members`, `sprints`, `wor
 ## Feature 2: AI Call History
 
 ### Purpose
-Track telemetry for every AI call (live Gemini, response cache, or offline rule-based fallback) including latency and error diagnostics without polluting the `ai_logs` response cache.
+Track telemetry for every AI call (live Gemini, live Groq, response cache, or offline rule-based fallback) including latency and error diagnostics without polluting the `ai_logs` response cache.
 
 ### Roles Allowed
 `viewer` or higher (`require_role("viewer")`) to view history.
@@ -91,7 +91,7 @@ Track telemetry for every AI call (live Gemini, response cache, or offline rule-
           "id": "uuid",
           "created_at": "datetime",
           "feature": "string",
-          "source": "gemini | cache | fallback",
+          "source": "gemini | groq | cache | fallback",
           "duration_ms": 12,
           "error": "string | null",
           "user_name": "string | null"
@@ -101,6 +101,7 @@ Track telemetry for every AI call (live Gemini, response cache, or offline rule-
       "stats": {
         "total": 1,
         "gemini": 0,
+        "groq": 0,
         "cache": 0,
         "fallback": 1,
         "avg_duration_ms": 12.0
@@ -119,9 +120,17 @@ Track telemetry for every AI call (live Gemini, response cache, or offline rule-
 
 ### Main Flow
 1. Any AI endpoint (`create-task`, `breakdown-epic`, `plan-sprint`, `detect-risks`, `summary`, or `retro-draft`) wraps the `GeminiAIService` call with `time.perf_counter()`.
-2. `GeminiAIService` resets `self.last_error = None` at the start of `_call`, recording `"GEMINI_API_KEY not set"` when no API key is configured or `str(exc)[:300]` when an exception occurs.
-3. After the call finishes, `record_event` persists a row to `ai_events` inside a `try/except` block with rollback so telemetry never fails the user request.
-4. On `/ai/history`, the UI displays 4 summary stat cards (Total calls with avg ms, % Gemini, % Cache, % Offline rules in amber), feature/source filters, a paginated table with full error tooltips, and an empty state. `AIPage.jsx` also displays color-coded source badges (`Gemini`, `Cache`, `Offline rules`).
+2. `GeminiAIService._call` checks the response cache first, then tries Gemini, Groq, and finally the deterministic rule-based fallback. Providers without keys are skipped. Retryable HTTP statuses and timeouts are retried up to two times (three total attempts), waiting one then two seconds; other HTTP errors are not retried. Invalid JSON or schema responses advance to the next provider.
+3. On success, the source is set to `gemini` or `groq`, and the parsed response is cached. When all providers fail, `last_error` includes each provider and its status (or why it was skipped), and a warning is logged without exposing API keys.
+4. After the call finishes, `record_event` persists a row to `ai_events` inside a `try/except` block with rollback so telemetry never fails the user request.
+5. On `/ai/history`, the UI displays five summary stat cards (Total calls with avg ms, % Gemini, % Groq, % Cache, % Offline rules), feature/source filters, a paginated table with full error tooltips, and an empty state. Groq calls use a purple badge in the history, AI workspace, and retrospective draft views.
+
+### Provider configuration
+
+- `GEMINI_API_KEY` enables the primary Gemini provider.
+- `GROQ_API_KEY` enables Groq fallback.
+- `GROQ_MODEL` selects the Groq model and defaults to `openai/gpt-oss-120b` (listed as a production model in [Groq's model catalog](https://console.groq.com/docs/models)); it can be overridden without code changes.
+- `requests` is required for provider HTTP calls.
 
 ---
 
@@ -306,7 +315,7 @@ Provide a structured retrospective board per sprint (What went well, What to imp
 - **`DELETE /api/projects/{project_id}/sprints/{sprint_id}/retro/{item_id}`** (`member`, author or `pm`+, non-planned sprint)
   - **Response (`204 No Content`)**
 - **`POST /api/projects/{project_id}/sprints/{sprint_id}/retro/ai-draft`** (`member`, respects `project.ai_enabled`, non-planned sprint)
-  - **Response (`200 OK`, `RetroAIDraftResponse`):** `{ "went_well": ["string"], "improve": ["string"], "actions": ["string"], "source": "gemini | cache | fallback" }`
+  - **Response (`200 OK`, `RetroAIDraftResponse`):** `{ "went_well": ["string"], "improve": ["string"], "actions": ["string"], "source": "gemini | groq | cache | fallback" }`
 
 ### Tables and Columns Added
 - **Table `retro_items`** (`RetroItem`, inheriting `id`, `created_at`, `updated_at` from `TimestampedUUIDBase`):
@@ -321,4 +330,45 @@ Provide a structured retrospective board per sprint (What went well, What to imp
 1. `/retro` fetches sprints, ordering closed sprints first (latest selected by default), followed by active and planned sprints.
 2. Selecting a sprint loads `GET .../retro`, showing 4 sprint fact cards and the 3 category columns.
 3. Members add items per column (hidden for viewers and disabled for `planned` sprints). Action items support a `done` checkbox (author or `pm`+) and a **Create task** button that calls `POST /api/projects/{project_id}/items` (`type: "task"`, `priority: "medium"`, `story_points: 1`).
-4. Clicking **AI draft** calls `POST .../retro/ai-draft` (`ai/retro_service.py`), which uses `GeminiAIService._call` (cache + Gemini + rule-based fallback using completion percent and previous 3 velocities), logs an `ai_events` row with feature `"retro-draft"`, and displays suggestions with per-item **Add** buttons without auto-saving.
+4. Clicking **AI draft** calls `POST .../retro/ai-draft` (`ai/retro_service.py`), which uses `GeminiAIService._call` (cache + Gemini + Groq + rule-based fallback using completion percent and previous 3 velocities), logs an `ai_events` row with feature `"retro-draft"`, and displays suggestions with per-item **Add** buttons without auto-saving.
+
+---
+
+## Work Item Comments
+
+The work item detail drawer displays comments with the author's name, creation time, and body. Project members and higher can add comments; viewers can read but not write. The author or a project manager/admin can delete a comment.
+
+The UI uses the existing comment endpoints and response shape:
+
+- `GET /api/projects/{project_id}/items/{item_id}/comments` (`viewer`+)
+- `POST /api/projects/{project_id}/items/{item_id}/comments` (`member`+), request `{ "body": "string" }`
+- `DELETE /api/projects/{project_id}/items/{item_id}/comments/{comment_id}` (comment author or `pm`/`admin`)
+
+No schema or endpoint response changes are introduced.
+
+## Notifications UI
+
+The top bar fetches `GET /api/notifications/unread-count` at load and every 30 seconds. On the Notifications page, individual and bulk mark-as-read actions use `PATCH /api/notifications/{notification_id}/read` and `PATCH /api/notifications/read-all`, update the list immediately, and synchronize the shared unread count shown by the bell. Notifications with a project the user can access link to that project's backlog.
+
+## Burndown Completion Dates
+
+`GET /api/projects/{project_id}/sprints/{sprint_id}/burndown` keeps the existing `[{ "date": "YYYY-MM-DD", "remaining_points": int }]` response. For each date from sprint start through the earlier of today and sprint end, it subtracts story points from sprint items marked `done` whose `updated_at` date is on or before that date. Because there is no dedicated completion timestamp, `updated_at` is an approximation of the completion date.
+
+## Epic Progress
+
+Backlog epic rows and the work item detail drawer show a progress bar based on child work items (`parent_id` equals the epic ID). Progress is completed child story points divided by all child story points, with the text `X of Y points done (N items)`. An epic with no children displays `No child items`.
+
+## Reports Page
+
+`/reports` is linked from the Sidebar and is available to viewers. It uses existing project item, sprint, and member endpoints to render:
+
+- grouped committed-points and velocity bars per sprint;
+- an item-status donut chart;
+- item counts by priority and type;
+- open story points per member, sorted alphabetically without ranking or scoring members.
+
+**Export CSV** downloads every project work item with title, type, status, priority, assignee, points, due date, and sprint. CSV generation is client-side.
+
+## Calendar Page
+
+`/calendar` is linked from the Sidebar and is available to viewers. The month grid is implemented without a calendar library and includes previous/next month navigation, a highlighted current date, due-date work item chips colored by priority, `+N more` overflow, and sprint start/end markers. Clicking a due-date chip opens the existing work item detail drawer. The shared `FilterBar` filters calendar work items.
