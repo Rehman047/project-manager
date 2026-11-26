@@ -26,6 +26,20 @@ def get_item_or_404(project_id: uuid.UUID, item_id: uuid.UUID, db: Session) -> W
     return item
 
 
+def validate_parent(db: Session, project_id: uuid.UUID, parent_id: uuid.UUID, item_id: uuid.UUID | None = None) -> None:
+    parent = (
+        db.query(WorkItem)
+        .filter(WorkItem.id == parent_id, WorkItem.project_id == project_id)
+        .first()
+    )
+    if parent is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Parent epic not found")
+    if parent.id == item_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A work item cannot be its own parent")
+    if parent.type != "epic":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Parent must be an epic")
+
+
 @router.get("", response_model=list[WorkItemResponse])
 def list_items(
     project_id: uuid.UUID,
@@ -49,6 +63,10 @@ def create_item(
     current_user: User = Depends(require_role("member")),
     db: Session = Depends(get_db),
 ):
+    if payload.type == "epic" and payload.parent_id is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Epics cannot have a parent")
+    if payload.parent_id is not None:
+        validate_parent(db, project_id, payload.parent_id)
     max_order = (
         db.query(func.max(WorkItem.board_order))
         .filter(WorkItem.project_id == project_id, WorkItem.status == "todo")
@@ -78,7 +96,14 @@ def update_item(
 ):
     item = get_item_or_404(project_id, item_id, db)
     previous_assignee = item.assignee_id
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if updates.get("type", item.type) == "epic":
+        if updates.get("parent_id") is not None:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Epics cannot have a parent")
+        updates["parent_id"] = None
+    elif updates.get("parent_id") is not None:
+        validate_parent(db, project_id, updates["parent_id"], item.id)
+    for field, value in updates.items():
         setattr(item, field, value)
     if item.assignee_id and item.assignee_id != previous_assignee and item.assignee_id != current_user.id:
         create_notification(db, item.assignee_id, project_id, "assignment",
@@ -96,6 +121,11 @@ def delete_item(
     db: Session = Depends(get_db),
 ):
     item = get_item_or_404(project_id, item_id, db)
+    if item.type == "epic":
+        db.query(WorkItem).filter(WorkItem.parent_id == item.id).update(
+            {WorkItem.parent_id: None},
+            synchronize_session=False,
+        )
     db.delete(item)
     db.commit()
 
