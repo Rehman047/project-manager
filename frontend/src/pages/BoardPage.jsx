@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DndContext, PointerSensor, closestCorners, useSensor, useSensors } from '@dnd-kit/core';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
+import FilterBar from '../components/common/FilterBar';
 import KanbanColumn from '../components/board/KanbanColumn';
 import WorkItemDetailDrawer from '../components/workitem/WorkItemDetailDrawer';
+import useItemFilters from '../hooks/useItemFilters';
 import { useProjectStore } from '../store/projectStore';
 
 const columns = [
@@ -17,6 +19,7 @@ const columns = [
 export default function BoardPage() {
   const activeProject = useProjectStore((state) => state.activeProject);
   const [board, setBoard] = useState({ todo: [], in_progress: [], review: [], done: [] });
+  const [members, setMembers] = useState([]);
   const [selectedItem, setSelectedItem] = useState(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -25,7 +28,36 @@ export default function BoardPage() {
     client.get(`/api/projects/${activeProject.id}/board`)
       .then(({ data }) => setBoard(data))
       .catch((error) => toast.error(error.response?.data?.detail || 'Unable to load board'));
+    client.get(`/api/projects/${activeProject.id}/members`)
+      .then(({ data }) => setMembers(data))
+      .catch(() => setMembers([]));
   }, [activeProject]);
+
+  const allItems = useMemo(
+    () => [...board.todo, ...board.in_progress, ...board.review, ...board.done],
+    [board],
+  );
+  const {
+    filters,
+    setFilter,
+    clearFilters,
+    hasActiveFilters,
+    availableLabels,
+    filterItems,
+  } = useItemFilters(allItems);
+
+  const visibleColumns = useMemo(() => {
+    const next = {};
+    for (const column of columns) {
+      next[column.id] = filterItems(board[column.id]);
+    }
+    return next;
+  }, [board, filterItems]);
+
+  const filteredCount = useMemo(
+    () => columns.reduce((sum, column) => sum + visibleColumns[column.id].length, 0),
+    [visibleColumns],
+  );
 
   const handleDragEnd = async ({ active, over }) => {
     if (!over || !activeProject) return;
@@ -61,9 +93,26 @@ export default function BoardPage() {
   return (
     <section>
       <h1 className="mb-6 text-2xl font-bold text-gray-900">Board</h1>
+      <FilterBar
+        filters={filters}
+        onChange={setFilter}
+        onClear={clearFilters}
+        hasActiveFilters={hasActiveFilters}
+        members={members}
+        labels={availableLabels}
+        totalCount={allItems.length}
+        filteredCount={filteredCount}
+      />
       <DndContext collisionDetection={closestCorners} sensors={sensors} onDragEnd={handleDragEnd}>
         <div className="grid gap-5 xl:grid-cols-4">
-          {columns.map((column) => <KanbanColumn key={column.id} {...column} items={board[column.id]} onCardClick={setSelectedItem} />)}
+          {columns.map((column) => (
+            <KanbanColumn
+              key={column.id}
+              {...column}
+              items={visibleColumns[column.id]}
+              onCardClick={setSelectedItem}
+            />
+          ))}
         </div>
       </DndContext>
       <WorkItemDetailDrawer
