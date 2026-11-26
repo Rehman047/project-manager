@@ -8,6 +8,7 @@ from models.comment import Comment
 from models.notification import Notification
 from models.project import Project
 from models.project_member import ProjectMember
+from models.retro_item import RetroItem
 from models.user import User
 from models.work_item import WorkItem
 from schemas.auth import (
@@ -108,6 +109,7 @@ def delete_account(
     db.query(ProjectMember).filter(ProjectMember.user_id == current_user.id).delete(synchronize_session=False)
     db.query(Notification).filter(Notification.user_id == current_user.id).delete(synchronize_session=False)
     db.query(Comment).filter(Comment.author_id == current_user.id).delete(synchronize_session=False)
+    db.query(RetroItem).filter(RetroItem.author_id == current_user.id).delete(synchronize_session=False)
     db.delete(current_user)
     db.commit()
     return {"message": "Account deleted"}

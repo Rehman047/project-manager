@@ -9,6 +9,7 @@ from models.comment import Comment
 from models.notification import Notification
 from models.project import Project
 from models.project_member import ProjectMember
+from models.retro_item import RetroItem
 from models.sprint import Sprint
 from models.user import User
 from models.work_item import WorkItem
@@ -103,6 +104,48 @@ def _seed_closed_sprints(
     return sprints
 
 
+def _seed_retro_items(
+    db: Session,
+    project_id: uuid.UUID,
+    sprint_id: uuid.UUID,
+    authors: list[uuid.UUID],
+    content: dict[str, list],
+) -> None:
+    for idx, text in enumerate(content.get("went_well", [])):
+        db.add(
+            RetroItem(
+                project_id=project_id,
+                sprint_id=sprint_id,
+                author_id=authors[idx % len(authors)],
+                category="went_well",
+                text=text,
+                done=False,
+            )
+        )
+    for idx, text in enumerate(content.get("improve", [])):
+        db.add(
+            RetroItem(
+                project_id=project_id,
+                sprint_id=sprint_id,
+                author_id=authors[(idx + 1) % len(authors)],
+                category="improve",
+                text=text,
+                done=False,
+            )
+        )
+    for idx, (text, done) in enumerate(content.get("action", [])):
+        db.add(
+            RetroItem(
+                project_id=project_id,
+                sprint_id=sprint_id,
+                author_id=authors[(idx + 2) % len(authors)],
+                category="action",
+                text=text,
+                done=done,
+            )
+        )
+
+
 def _seed_project_healthy(
     db: Session,
     project: Project,
@@ -114,7 +157,7 @@ def _seed_project_healthy(
     today = date.today()
     labels_pool = [["backend", "api"], ["frontend", "ui"], ["infra"], ["qa", "tests"]]
 
-    _seed_closed_sprints(
+    closed_sprints = _seed_closed_sprints(
         db,
         project.id,
         [
@@ -124,6 +167,29 @@ def _seed_project_healthy(
         ],
         [owner.id, alice.id, bob.id],
         labels_pool,
+    )
+    _seed_retro_items(
+        db,
+        project.id,
+        closed_sprints[-1].id,
+        [owner.id, alice.id, bob.id],
+        {
+            "went_well": [
+                "Delivered 24 of 25 committed story points with zero post-release regressions.",
+                "Fast PR review turnaround kept work flowing smoothly across backend and UI.",
+                "Early API contract alignment prevented integration surprises.",
+            ],
+            "improve": [
+                "Split 8-point stories earlier during backlog refinement.",
+                "Add test fixtures alongside schema changes rather than at sprint end.",
+                "Keep acceptance criteria crisp on small polish tasks.",
+            ],
+            "action": [
+                ("Document API rate limits and onboarding checklist", True),
+                ("Automate Playwright smoke suite on every pull request", False),
+                ("Review backlog story sizes before Sprint 4 kickoff", False),
+            ],
+        },
     )
 
     active = Sprint(
@@ -257,7 +323,7 @@ def _seed_project_overloaded(
     today = date.today()
     labels_pool = [["core", "backend"], ["frontend"], ["migrations"], ["performance"]]
 
-    _seed_closed_sprints(
+    closed_sprints = _seed_closed_sprints(
         db,
         project.id,
         [
@@ -267,6 +333,29 @@ def _seed_project_overloaded(
         ],
         [bob.id, alice.id, owner.id],
         labels_pool,
+    )
+    _seed_retro_items(
+        db,
+        project.id,
+        closed_sprints[-1].id,
+        [bob.id, alice.id, owner.id],
+        {
+            "went_well": [
+                "Core payment webhook retries stabilized in staging.",
+                "Pair debugging cleared the tax rounding bug quickly.",
+                "Daily async stand-up notes kept stakeholders informed.",
+            ],
+            "improve": [
+                "Overcommitted compared to our 13-point trailing velocity.",
+                "Too many parallel billing tasks assigned to a single engineer.",
+                "Several stories lacked clear breakdown before starting.",
+            ],
+            "action": [
+                ("Cap sprint commitments to 14 story points until team capacity grows", False),
+                ("Rebalance invoice PDF and metering tasks across team members", False),
+                ("Break down 8-point billing stories into smaller deliverables", True),
+            ],
+        },
     )
 
     active = Sprint(
@@ -398,7 +487,7 @@ def _seed_project_late_and_blocked(
     today = date.today()
     labels_pool = [["blocker", "backend"], ["security", "urgent"], ["ui"], ["ops"]]
 
-    _seed_closed_sprints(
+    closed_sprints = _seed_closed_sprints(
         db,
         project.id,
         [
@@ -408,6 +497,29 @@ def _seed_project_late_and_blocked(
         ],
         [owner.id, alice.id, bob.id],
         labels_pool,
+    )
+    _seed_retro_items(
+        db,
+        project.id,
+        closed_sprints[-1].id,
+        [owner.id, alice.id, bob.id],
+        {
+            "went_well": [
+                "Incident escalation matrix documentation was completed on time.",
+                "Team flagged security risks early during code review.",
+                "Hotfix rollback tests prevented a bad production deploy.",
+            ],
+            "improve": [
+                "Velocity dropped from 18 to 10 points due to unowned blockers.",
+                "High-priority items sat in review without assigned owners.",
+                "Due dates slipped without early escalation.",
+            ],
+            "action": [
+                ("Assign explicit owners to every urgent and high-priority ticket", False),
+                ("Triage items sitting in Review longer than 24 hours at stand-up", False),
+                ("Publish rollback runbook before merging auth token changes", True),
+            ],
+        },
     )
 
     active = Sprint(
@@ -592,6 +704,7 @@ def remove_demo_projects(db: Session, owner: User) -> list[str]:
             db.query(Comment).filter(Comment.work_item_id.in_(item_ids)).delete(synchronize_session=False)
 
         db.query(Notification).filter(Notification.project_id.in_(project_ids)).delete(synchronize_session=False)
+        db.query(RetroItem).filter(RetroItem.project_id.in_(project_ids)).delete(synchronize_session=False)
         db.query(AIEvent).filter(AIEvent.project_id.in_(project_ids)).delete(synchronize_session=False)
         db.query(AILog).filter(AILog.project_id.in_(project_ids)).delete(synchronize_session=False)
 
@@ -619,6 +732,7 @@ def remove_demo_projects(db: Session, owner: User) -> list[str]:
                 {WorkItem.assignee_id: None}, synchronize_session=False
             )
             db.query(Comment).filter(Comment.author_id == demo_user.id).delete(synchronize_session=False)
+            db.query(RetroItem).filter(RetroItem.author_id == demo_user.id).delete(synchronize_session=False)
             db.query(Notification).filter(Notification.user_id == demo_user.id).delete(synchronize_session=False)
             db.delete(demo_user)
 
