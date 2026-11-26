@@ -23,9 +23,9 @@ DEMO_PROJECT_NAMES = [
 ]
 
 DEMO_USERS_SPEC = [
-    ("Alice Demo", "demo.alice@demo.local", "admin"),
-    ("Bob Demo", "demo.bob@demo.local", "member"),
-    ("Carol Demo", "demo.carol@demo.local", "viewer"),
+    ("Alice Demo", "demo.alice@example.com", "admin"),
+    ("Bob Demo", "demo.bob@example.com", "member"),
+    ("Carol Demo", "demo.carol@example.com", "viewer"),
 ]
 
 DEMO_PASSWORD = "Demo@1234"
@@ -642,9 +642,9 @@ def _seed_project_late_and_blocked(
 
 def seed_demo_projects(db: Session, owner: User) -> tuple[list[Project], list[str]]:
     users_by_email = _get_or_create_demo_users(db)
-    alice = users_by_email["demo.alice@demo.local"][0]
-    bob = users_by_email["demo.bob@demo.local"][0]
-    carol = users_by_email["demo.carol@demo.local"][0]
+    alice = users_by_email["demo.alice@example.com"][0]
+    bob = users_by_email["demo.bob@example.com"][0]
+    carol = users_by_email["demo.carol@example.com"][0]
 
     existing = {
         p.name
