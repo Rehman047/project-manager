@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel, EmailStr, Field
 
 from schemas.user import UserResponse
 
@@ -15,3 +15,16 @@ class Token(BaseModel):
 
 class LoginResponse(Token):
     user: UserResponse
+
+
+class ProfileUpdate(BaseModel):
+    name: str = Field(min_length=1)
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8)
+
+
+class DeleteAccountRequest(BaseModel):
+    password: str
