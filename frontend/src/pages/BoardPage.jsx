@@ -6,6 +6,7 @@ import client from '../api/client';
 import FilterBar from '../components/common/FilterBar';
 import KanbanColumn from '../components/board/KanbanColumn';
 import WorkItemDetailDrawer from '../components/workitem/WorkItemDetailDrawer';
+import PageHeader from '../components/ui/PageHeader';
 import useItemFilters from '../hooks/useItemFilters';
 import { useProjectStore } from '../store/projectStore';
 
@@ -91,8 +92,8 @@ export default function BoardPage() {
   if (!activeProject) return null;
 
   return (
-    <section>
-      <h1 className="mb-6 text-2xl font-bold text-gray-900">Board</h1>
+    <section className="space-y-6">
+      <PageHeader eyebrow="Planning" title="Board" subtitle="Move work through your team's workflow." />
       <FilterBar
         filters={filters}
         onChange={setFilter}
@@ -104,7 +105,7 @@ export default function BoardPage() {
         filteredCount={filteredCount}
       />
       <DndContext collisionDetection={closestCorners} sensors={sensors} onDragEnd={handleDragEnd}>
-        <div className="grid gap-5 xl:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
           {columns.map((column) => (
             <KanbanColumn
               key={column.id}
