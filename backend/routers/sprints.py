@@ -137,20 +137,27 @@ def get_burndown(
         return []
     today = date.today()
     end_date = min(today, sprint.end_date or today)
-    remaining = (
-        db.query(func.coalesce(func.sum(WorkItem.story_points), 0))
+    done_items = (
+        db.query(WorkItem.story_points, WorkItem.updated_at)
         .filter(
             WorkItem.project_id == project_id,
             WorkItem.sprint_id == sprint_id,
-            WorkItem.status != "done",
+            WorkItem.status == "done",
         )
-        .scalar()
-        or 0
+        .all()
     )
     days = []
     current = sprint.start_date
     while current <= end_date:
-        days.append({"date": current.isoformat(), "remaining_points": remaining})
+        completed_points = sum(
+            points or 0
+            for points, updated_at in done_items
+            if updated_at is not None and updated_at.date() <= current
+        )
+        days.append({
+            "date": current.isoformat(),
+            "remaining_points": (sprint.committed_points or 0) - completed_points,
+        })
         current += timedelta(days=1)
     return days
 
