@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from database import get_db
+from middleware.dependencies import get_current_user
 from models.user import User
 from schemas.auth import LoginResponse, Token, UserLogin
 from schemas.user import UserCreate, UserResponse
@@ -33,3 +34,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)) -> LoginResponse:
         )
     token = create_access_token({"sub": str(user.id)})
     return LoginResponse(access_token=token, user=user)
+
+
+@router.get("/me", response_model=UserResponse)
+def get_me(current_user: User = Depends(get_current_user)) -> User:
+    return current_user
