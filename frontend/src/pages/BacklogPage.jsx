@@ -90,7 +90,7 @@ export default function BacklogPage() {
                 {backlogItems.length === 0 ? 'No backlog items yet.' : 'No backlog items match the current filters.'}
               </div>
             ) : (
-              visibleBacklogItems.map((item) => <WorkItemRow key={item.id} item={item} draggable />)
+              visibleBacklogItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)
             )}
           </div>
           <div className="space-y-3">{sprints.map((sprint) => <SprintPanel key={sprint.id} sprint={sprint} />)}</div>
