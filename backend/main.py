@@ -9,6 +9,7 @@ from routers.board import router as board_router
 from routers.work_items import router as work_items_router
 from routers.ai import router as ai_router
 from routers.demo import router as demo_router
+from routers.me import router as me_router
 from routers.notifications import router as notifications_router
 from models import *
 
@@ -34,3 +35,4 @@ app.include_router(board_router)
 app.include_router(ai_router)
 app.include_router(notifications_router)
 app.include_router(demo_router)
+app.include_router(me_router)

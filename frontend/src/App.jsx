@@ -12,6 +12,7 @@ import AIPage from './pages/AIPage';
 import AIHistoryPage from './pages/AIHistoryPage';
 import NotificationsPage from './pages/NotificationsPage';
 import MembersPage from './pages/MembersPage';
+import MyTasksPage from './pages/MyTasksPage';
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/my-tasks" element={<MyTasksPage />} />
           <Route path="/backlog" element={<BacklogPage />} />
           <Route path="/board" element={<BoardPage />} />
           <Route path="/sprint" element={<SprintPage />} />

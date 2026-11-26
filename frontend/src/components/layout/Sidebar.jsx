@@ -32,6 +32,7 @@ export default function Sidebar() {
       </div>}
       <nav className="space-y-1">
         <NavLink className={linkClasses} end to="/">Dashboard</NavLink>
+        <NavLink className={linkClasses} to="/my-tasks">My Tasks</NavLink>
         <NavLink className={linkClasses} end to="/backlog" onClick={(event) => !activeProject && event.preventDefault()}>
           <span className={!activeProject ? 'text-slate-600' : ''}>Backlog</span>
         </NavLink>
