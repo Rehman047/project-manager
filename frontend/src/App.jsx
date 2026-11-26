@@ -7,6 +7,7 @@ import DashboardPage from './pages/DashboardPage';
 import BoardPage from './pages/BoardPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
+import SettingsPage from './pages/SettingsPage';
 import SprintPage from './pages/SprintPage';
 import AIPage from './pages/AIPage';
 import AIHistoryPage from './pages/AIHistoryPage';
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/ai/history" element={<AIHistoryPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/members" element={<MembersPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>
     </Routes>

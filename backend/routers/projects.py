@@ -52,13 +52,26 @@ def get_project(
 def update_project(
     project_id: uuid.UUID,
     payload: ProjectUpdate,
-    _: User = Depends(require_role("pm")),
+    current_user: User = Depends(require_role("pm")),
     db: Session = Depends(get_db),
 ):
     project = db.get(Project, project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    if "ai_enabled" in updates and updates["ai_enabled"] is not None and updates["ai_enabled"] != project.ai_enabled:
+        membership = (
+            db.query(ProjectMember)
+            .filter(ProjectMember.project_id == project_id, ProjectMember.user_id == current_user.id)
+            .first()
+        )
+        is_admin = membership is not None and membership.role == "admin"
+        if not (is_admin or project.owner_id == current_user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only project admins or the owner can change AI settings",
+            )
+    for field, value in updates.items():
         setattr(project, field, value)
     db.commit()
     db.refresh(project)

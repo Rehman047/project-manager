@@ -52,6 +52,9 @@ export default function Sidebar() {
         <NavLink className={linkClasses} to="/members" onClick={(event) => !activeProject && event.preventDefault()}>
           <span className={!activeProject ? 'text-slate-600' : ''}>Team Members</span>
         </NavLink>
+        <NavLink className={linkClasses} to="/settings" onClick={(event) => !activeProject && event.preventDefault()}>
+          <span className={!activeProject ? 'text-slate-600' : ''}>Settings</span>
+        </NavLink>
       </nav>
       <button className="mt-auto rounded px-4 py-3 text-left text-gray-300 hover:bg-gray-800" onClick={handleLogout}>
         Logout
