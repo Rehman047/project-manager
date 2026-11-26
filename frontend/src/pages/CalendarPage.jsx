@@ -1,17 +1,22 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
 import FilterBar from '../components/common/FilterBar';
 import WorkItemDetailDrawer from '../components/workitem/WorkItemDetailDrawer';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import PageHeader from '../components/ui/PageHeader';
+import Skeleton from '../components/ui/Skeleton';
 import useItemFilters from '../hooks/useItemFilters';
 import { useProjectStore } from '../store/projectStore';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const MAX_VISIBLE_ITEMS = 2;
 const PRIORITY_COLORS = {
-  low: 'bg-slate-100 text-slate-700 hover:bg-slate-200',
+  low: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
   medium: 'bg-blue-100 text-blue-800 hover:bg-blue-200',
   high: 'bg-amber-100 text-amber-800 hover:bg-amber-200',
   urgent: 'bg-rose-100 text-rose-800 hover:bg-rose-200',
@@ -110,43 +115,46 @@ export default function CalendarPage() {
   const monthLabel = month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-1 text-sm font-semibold text-blue-600">Project schedule</p>
-          <h1 className="text-3xl font-bold text-slate-950">Calendar</h1>
-          <p className="mt-2 text-slate-500">Browse due dates and sprint boundaries.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50"
-            aria-label="Previous month"
-          >
-            ‹
-          </button>
-          <h2 className="min-w-40 text-center text-lg font-semibold text-slate-900">{monthLabel}</h2>
-          <button
-            type="button"
-            onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50"
-            aria-label="Next month"
-          >
-            ›
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const today = new Date();
-              setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
-            }}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
-            Today
-          </button>
-        </div>
-      </div>
+    <section className="space-y-6">
+      <PageHeader
+        eyebrow="Project schedule"
+        title="Calendar"
+        subtitle="Browse due dates and sprint boundaries."
+        actions={(
+          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label="Previous month"
+              onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))}
+            >
+              <ChevronLeft size={18} />
+            </Button>
+            <span className="min-w-32 px-1 text-center text-sm font-semibold text-slate-800">{monthLabel}</span>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              aria-label="Next month"
+              onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))}
+            >
+              <ChevronRight size={18} />
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                const today = new Date();
+                setMonth(new Date(today.getFullYear(), today.getMonth(), 1));
+              }}
+            >
+              Today
+            </Button>
+          </div>
+        )}
+      />
 
       <FilterBar
         filters={filters}
@@ -160,12 +168,16 @@ export default function CalendarPage() {
       />
 
       {loading ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-slate-500">Loading calendar…</div>
+        <Card className="p-3">
+          <div className="grid min-w-[980px] grid-cols-7 gap-1">
+            {Array.from({ length: 35 }, (_, index) => <Skeleton key={index} className="h-28 rounded-xl" />)}
+          </div>
+        </Card>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <Card className="overflow-x-auto">
           <div className="grid min-w-[980px] grid-cols-7">
             {WEEKDAYS.map((day) => (
-              <div key={day} className="border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold uppercase text-slate-500">
+              <div key={day} className="border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 {day}
               </div>
             ))}
@@ -179,14 +191,14 @@ export default function CalendarPage() {
                 <div
                   key={key}
                   aria-label={key}
-                  className={`min-h-36 border-b border-r border-slate-100 p-2 ${inMonth ? 'bg-white' : 'bg-slate-50/70'} ${isToday ? 'ring-2 ring-inset ring-blue-500' : ''}`}
+                  className={`min-h-36 border-b border-r border-slate-100 p-2 ${inMonth ? 'bg-white' : 'bg-slate-50/70'} ${isToday ? 'bg-blue-50/40 ring-2 ring-inset ring-blue-400' : ''}`}
                 >
-                  <div className={`mb-2 grid h-7 w-7 place-items-center rounded-full text-sm ${isToday ? 'bg-blue-600 font-bold text-white' : inMonth ? 'text-slate-800' : 'text-slate-400'}`}>
+                  <div className={`mb-2 grid h-7 w-7 place-items-center rounded-full text-sm ${isToday ? 'bg-blue-600 font-semibold text-white' : inMonth ? 'text-slate-700' : 'text-slate-400'}`}>
                     {day.getDate()}
                   </div>
                   <div className="mb-1 space-y-1">
                     {markers.map((marker, index) => (
-                      <p key={`${marker.label}-${marker.sprint}-${index}`} className="truncate rounded bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">
+                      <p key={`${marker.label}-${marker.sprint}-${index}`} className="truncate rounded-lg bg-blue-50 px-1.5 py-0.5 text-[10px] font-medium text-blue-700">
                         Sprint {marker.label}: {marker.sprint}
                       </p>
                     ))}
@@ -198,7 +210,7 @@ export default function CalendarPage() {
                         type="button"
                         title={`${item.title} · ${item.priority}`}
                         onClick={() => setSelectedItem(item)}
-                        className={`block w-full truncate rounded px-1.5 py-1 text-left text-[11px] font-medium ${PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium}`}
+                        className={`block w-full truncate rounded-lg px-1.5 py-1 text-left text-[11px] font-medium transition ${PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.medium}`}
                       >
                         {item.title}
                       </button>
@@ -213,7 +225,7 @@ export default function CalendarPage() {
               );
             })}
           </div>
-        </div>
+        </Card>
       )}
 
       <WorkItemDetailDrawer

@@ -13,9 +13,15 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
+import Button from '../components/ui/Button';
+import Card, { CardHeader } from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
+import Skeleton from '../components/ui/Skeleton';
 import { useProjectStore } from '../store/projectStore';
 
 const STATUSES = [
@@ -29,10 +35,10 @@ const TYPES = ['epic', 'story', 'task', 'bug'];
 
 function ChartCard({ title, children }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h2 className="mb-4 font-semibold text-slate-900">{title}</h2>
+    <Card className="p-5">
+      <CardHeader title={title} className="mb-4" />
       <div className="h-72">{children}</div>
-    </article>
+    </Card>
   );
 }
 
@@ -142,40 +148,36 @@ export default function ReportsPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-1 text-sm font-semibold text-blue-600">Project insights</p>
-          <h1 className="text-3xl font-bold text-slate-950">Reports</h1>
-          <p className="mt-2 text-slate-500">Review delivery and work distribution for this project.</p>
-        </div>
-        <button
-          type="button"
-          disabled={loading}
-          onClick={exportCsv}
-          className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-50"
-        >
-          Export CSV
-        </button>
-      </div>
+      <PageHeader
+        eyebrow="Project insights"
+        title="Reports"
+        subtitle="Review delivery and work distribution for this project."
+        actions={<Button variant="secondary" disabled={loading} onClick={exportCsv}><Download size={16} /> Export CSV</Button>}
+      />
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      {loading ? (
+        <div className="grid gap-6 xl:grid-cols-2">
+          <Skeleton className="h-96" /><Skeleton className="h-96" />
+          <Skeleton className="h-96" /><Skeleton className="h-96" />
+        </div>
+      ) : <div className="grid gap-6 xl:grid-cols-2">
         <ChartCard title="Velocity vs committed points per sprint">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={sprintsByDelivery}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis allowDecimals={false} />
+              <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
+              <XAxis dataKey="name" stroke="#94a3b8" tickLine={false} axisLine={false} />
+              <YAxis allowDecimals={false} stroke="#94a3b8" tickLine={false} axisLine={false} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="committed_points" name="Committed" fill="#94a3b8" />
-              <Bar dataKey="velocity" name="Velocity" fill="#2563eb" />
+              <Bar dataKey="committed_points" name="Committed" fill="#93c5fd" />
+              <Bar dataKey="velocity" name="Velocity" fill="#2563eb" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
         <ChartCard title="Items by status">
           {items.length === 0 ? (
-            <div className="grid h-full place-items-center text-sm text-slate-500">No work items yet.</div>
+            <EmptyState title="No work items yet." description="Create work items to see the status breakdown." />
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -194,11 +196,11 @@ export default function ReportsPage() {
         <ChartCard title="Items by priority">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={priorityData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis allowDecimals={false} />
+              <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
+              <XAxis dataKey="name" stroke="#94a3b8" tickLine={false} axisLine={false} />
+              <YAxis allowDecimals={false} stroke="#94a3b8" tickLine={false} axisLine={false} />
               <Tooltip />
-              <Bar dataKey="count" name="Items" fill="#d97706" />
+              <Bar dataKey="count" name="Items" fill="#2563eb" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -206,11 +208,11 @@ export default function ReportsPage() {
         <ChartCard title="Items by type">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={typeData}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="name" />
-              <YAxis allowDecimals={false} />
+              <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
+              <XAxis dataKey="name" stroke="#94a3b8" tickLine={false} axisLine={false} />
+              <YAxis allowDecimals={false} stroke="#94a3b8" tickLine={false} axisLine={false} />
               <Tooltip />
-              <Bar dataKey="count" name="Items" fill="#7c3aed" />
+              <Bar dataKey="count" name="Items" fill="#93c5fd" radius={[6, 6, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
@@ -218,15 +220,15 @@ export default function ReportsPage() {
         <ChartCard title="Open story points per member (alphabetical)">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={openPointsByMember} layout="vertical" margin={{ left: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis type="number" allowDecimals={false} />
-              <YAxis type="category" dataKey="name" width={110} />
+              <CartesianGrid stroke="#f1f5f9" strokeDasharray="3 3" />
+              <XAxis type="number" allowDecimals={false} stroke="#94a3b8" tickLine={false} axisLine={false} />
+              <YAxis type="category" dataKey="name" width={110} stroke="#94a3b8" tickLine={false} axisLine={false} />
               <Tooltip />
-              <Bar dataKey="points" name="Open points" fill="#0f766e" />
+              <Bar dataKey="points" name="Open points" fill="#2563eb" radius={[0, 6, 6, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
-      </div>
+      </div>}
     </section>
   );
 }
