@@ -62,7 +62,7 @@ None. Populates existing `users`, `projects`, `project_members`, `sprints`, `wor
 
 ### Main Flow
 1. User clicks **Load demo data** on `/` (or runs `python -m scripts.seed_demo <user@email.com>` from `backend/`).
-2. `seed_demo_projects` ensures synthetic teammates (`demo.alice@example.com` as `admin`, `demo.bob@example.com` as `member`, `demo.carol@example.com` as `viewer`, password `Demo@1234`) exist.
+2. `seed_demo_projects` ensures synthetic teammates (`demo.alice@demo.local` as `admin`, `demo.bob@demo.local` as `member`, `demo.carol@demo.local` as `viewer`, password `Demo@1234`) exist.
 3. For each of `[Demo] Healthy Team`, `[Demo] Overloaded Sprint`, and `[Demo] Late and Blocked` not already owned by the user, it creates the project, adds the owner (`pm`) and teammates, creates 3 closed sprints with historical velocities, 1 active sprint (started 8 days ago, ending in 6 days), ~8 active items, ~8-10 backlog items, 2 epics with child items via `parent_id`, labels, comments, notifications, and 3 retrospective items per category on the latest closed sprint.
 4. Clicking **Remove demo data** asks for confirmation, calls `DELETE /api/demo`, deletes child records in foreign-key order (`comments`, `notifications`, `retro_items`, `ai_events`, `ai_logs`, child `work_items` before parents, `sprints`, `project_members`, `projects`), clears `activeProject` if a removed demo project was active, and removes demo users only if they belong to no remaining projects.
 

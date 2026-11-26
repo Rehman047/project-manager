@@ -70,9 +70,9 @@ Loading demo data also creates these teammate accounts (password for each: `Demo
 
 | Account | Email | Role |
 | --- | --- | --- |
-| Alice Demo | `demo.alice@example.com` | Admin |
-| Bob Demo | `demo.bob@example.com` | Member |
-| Carol Demo | `demo.carol@example.com` | Viewer |
+| Alice Demo | `demo.alice@demo.local` | Admin |
+| Bob Demo | `demo.bob@demo.local` | Member |
+| Carol Demo | `demo.carol@demo.local` | Viewer |
 
 ## Main pages
 
