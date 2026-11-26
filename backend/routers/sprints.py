@@ -39,12 +39,18 @@ def create_sprint(
     db: Session = Depends(get_db),
 ):
     start_date = payload.start_date or date.today()
+    end_date = payload.end_date or (start_date + timedelta(days=14))
+    if end_date < start_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="End date must be on or after start date",
+        )
     sprint = Sprint(
         project_id=project_id,
         name=payload.name,
         goal=payload.goal,
         start_date=start_date,
-        end_date=payload.end_date or start_date,
+        end_date=end_date,
         status="planned",
         committed_points=0,
         completed_points=0,
@@ -70,7 +76,15 @@ def update_sprint(
     db: Session = Depends(get_db),
 ):
     sprint = get_sprint_or_404(project_id, sprint_id, db)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    updates = payload.model_dump(exclude_unset=True)
+    start_date = updates.get("start_date", sprint.start_date)
+    end_date = updates.get("end_date", sprint.end_date)
+    if start_date is not None and end_date is not None and end_date < start_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="End date must be on or after start date",
+        )
+    for field, value in updates.items():
         setattr(sprint, field, value)
     db.commit()
     for member in db.query(ProjectMember).filter(ProjectMember.project_id == project_id).all():
@@ -93,7 +107,8 @@ def start_sprint(
     if sprint.status == "closed":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Closed sprints cannot be started")
     sprint.status = "active"
-    sprint.start_date = date.today()
+    if sprint.start_date is None:
+        sprint.start_date = date.today()
     sprint.committed_points = (
         db.query(func.coalesce(func.sum(WorkItem.story_points), 0))
         .filter(WorkItem.project_id == project_id, WorkItem.sprint_id == sprint_id)
