@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 
 ItemType = Literal["epic", "story", "task", "bug"]
 Priority = Literal["low", "medium", "high", "urgent"]
-Source = Literal["gemini", "fallback", "cache"]
+Source = Literal["gemini", "groq", "fallback", "cache"]
 
 class AITaskCreateRequest(BaseModel):
     prompt: str = Field(min_length=1)

@@ -2,11 +2,12 @@ import json
 import logging
 import uuid
 
-import requests
+from pydantic import ValidationError
 
 from ai.cache import get_cached_response, hash_prompt, save_cached_response
 from ai.base import BaseAIService
 from ai.fallback_service import FallbackAIService
+from ai.llm_providers import ProviderError, call_gemini, call_groq
 from ai.schemas import (
     AIBreakdownItem,
     AIBreakdownResponse,
@@ -37,31 +38,41 @@ class GeminiAIService(BaseAIService):
                     parsed = response_model.model_validate(cached)
                     parsed.source = "cache"
                     return parsed
-                except Exception:
+                except ValidationError:
                     logger.warning("Ignoring invalid cached response for %s", feature)
 
-        if not settings.GEMINI_API_KEY:
-            self.last_error = "GEMINI_API_KEY not set"
-            return fallback_result
+        errors = []
+        providers = (
+            ("gemini", settings.GEMINI_API_KEY, lambda: call_gemini(prompt, settings.GEMINI_API_KEY)),
+            (
+                "groq",
+                settings.GROQ_API_KEY,
+                lambda: call_groq(prompt, settings.GROQ_API_KEY, settings.GROQ_MODEL),
+            ),
+        )
+        for provider, api_key, call_provider in providers:
+            if not api_key:
+                errors.append(f"{provider} not configured")
+                continue
 
-        try:
-            response = requests.post(
-                "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-                params={"key": settings.GEMINI_API_KEY},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.2},
-                },
-                timeout=20,
-            )
-            if not response.ok:
-                raise RuntimeError(f"Gemini API returned {response.status_code}: {response.text[:200]}")
-            data = response.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if text.startswith("```"):
-                text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
-            parsed = response_model.model_validate(json.loads(text))
-            parsed.source = "gemini"
+            try:
+                text = call_provider()
+            except ProviderError as exc:
+                status = f"status {exc.status_code}" if exc.status_code is not None else exc.reason
+                errors.append(f"{provider} {status}")
+                logger.warning("%s %s failed: %s", feature, provider.title(), status)
+                continue
+
+            try:
+                if text.startswith("```"):
+                    text = text.split("\n", 1)[1].rsplit("```", 1)[0].strip()
+                parsed = response_model.model_validate(json.loads(text))
+            except (IndexError, json.JSONDecodeError, ValidationError) as exc:
+                errors.append(f"{provider} status 200 invalid response")
+                logger.warning("%s %s returned an invalid response (status 200): %s", feature, provider.title(), type(exc).__name__)
+                continue
+
+            parsed.source = provider
             if self.db is not None and self.project_id is not None:
                 save_cached_response(
                     self.db,
@@ -72,10 +83,11 @@ class GeminiAIService(BaseAIService):
                 )
                 self.db.commit()
             return parsed
-        except Exception as exc:
-            self.last_error = str(exc)[:300]
-            logger.warning("Gemini %s failed: %s", feature, exc)
-            return fallback_result
+
+        self.last_error = "; ".join(errors)[:300] or "No AI provider available"
+        if all(not key for _, key, _ in providers):
+            logger.warning("No AI provider keys are configured for %s; using the rule-based fallback", feature)
+        return fallback_result
 
     def create_task(self, prompt: str, *args, **kwargs):
         fallback = self.fallback.create_task(prompt)
