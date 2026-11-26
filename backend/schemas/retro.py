@@ -52,4 +52,4 @@ class RetroAIDraftResponse(BaseModel):
     went_well: list[str]
     improve: list[str]
     actions: list[str]
-    source: Literal["gemini", "fallback", "cache"]
+    source: Literal["gemini", "groq", "fallback", "cache"]

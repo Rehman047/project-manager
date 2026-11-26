@@ -18,6 +18,7 @@ const FEATURE_LABELS = {
 
 const SOURCE_BADGES = {
   gemini: { label: 'Gemini', className: 'bg-emerald-100 text-emerald-700' },
+  groq: { label: 'Groq', className: 'bg-purple-100 text-purple-700' },
   cache: { label: 'Cache', className: 'bg-blue-100 text-blue-700' },
   fallback: { label: 'Offline rules', className: 'bg-amber-100 text-amber-800' },
 };
@@ -35,7 +36,7 @@ export default function AIHistoryPage() {
   const [data, setData] = useState({
     items: [],
     total: 0,
-    stats: { total: 0, gemini: 0, cache: 0, fallback: 0, avg_duration_ms: 0 },
+    stats: { total: 0, gemini: 0, groq: 0, cache: 0, fallback: 0, avg_duration_ms: 0 },
   });
   const [loading, setLoading] = useState(false);
 
@@ -85,7 +86,7 @@ export default function AIHistoryPage() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Total calls</p>
           <p className="mt-2 text-3xl font-bold text-slate-950">{stats.total}</p>
@@ -95,6 +96,11 @@ export default function AIHistoryPage() {
           <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">Gemini</p>
           <p className="mt-2 text-3xl font-bold text-emerald-700">{pct(stats.gemini, stats.total)}%</p>
           <p className="mt-1 text-xs text-slate-500">{stats.gemini} live model calls</p>
+        </div>
+        <div className="rounded-xl border border-purple-200 bg-purple-50/60 p-5 shadow-sm">
+          <p className="text-xs font-semibold uppercase tracking-wide text-purple-700">Groq</p>
+          <p className="mt-2 text-3xl font-bold text-purple-700">{pct(stats.groq, stats.total)}%</p>
+          <p className="mt-1 text-xs text-purple-800/80">{stats.groq} backup model calls</p>
         </div>
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wide text-blue-600">Cache</p>
@@ -135,6 +141,7 @@ export default function AIHistoryPage() {
         >
           <option value="">All sources</option>
           <option value="gemini">Gemini</option>
+          <option value="groq">Groq</option>
           <option value="cache">Cache</option>
           <option value="fallback">Offline rules</option>
         </select>

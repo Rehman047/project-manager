@@ -53,6 +53,7 @@ def get_ai_history(
         db.query(
             func.count(AIEvent.id),
             func.coalesce(func.sum(case((AIEvent.source == "gemini", 1), else_=0)), 0),
+            func.coalesce(func.sum(case((AIEvent.source == "groq", 1), else_=0)), 0),
             func.coalesce(func.sum(case((AIEvent.source == "cache", 1), else_=0)), 0),
             func.coalesce(func.sum(case((AIEvent.source == "fallback", 1), else_=0)), 0),
             func.coalesce(func.avg(AIEvent.duration_ms), 0.0),
@@ -92,9 +93,10 @@ def get_ai_history(
     stats = AIEventStats(
         total=int(stats_row[0] or 0),
         gemini=int(stats_row[1] or 0),
-        cache=int(stats_row[2] or 0),
-        fallback=int(stats_row[3] or 0),
-        avg_duration_ms=round(float(stats_row[4] or 0.0), 1),
+        groq=int(stats_row[2] or 0),
+        cache=int(stats_row[3] or 0),
+        fallback=int(stats_row[4] or 0),
+        avg_duration_ms=round(float(stats_row[5] or 0.0), 1),
     )
 
     return AIHistoryResponse(items=items, total=total, stats=stats)

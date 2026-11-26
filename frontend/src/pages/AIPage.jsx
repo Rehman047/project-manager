@@ -13,6 +13,13 @@ const tools = [
   { id: 'summary', title: 'Stand-up summary', description: 'Generate a concise progress and blocker report.', icon: '≡' },
 ];
 
+const SOURCE_BADGES = {
+  gemini: { label: 'Gemini', className: 'bg-emerald-400/15 text-emerald-300' },
+  groq: { label: 'Groq', className: 'bg-purple-400/15 text-purple-300' },
+  cache: { label: 'Cache', className: 'bg-blue-400/15 text-blue-300' },
+  fallback: { label: 'Offline rules', className: 'bg-amber-400/15 text-amber-300' },
+};
+
 function AIResult({ tool, result }) {
   if (!result) {
     return (
@@ -97,6 +104,9 @@ export default function AIPage() {
   const [items, setItems] = useState([]);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const sourceBadge = result?.source
+    ? SOURCE_BADGES[result.source] || { label: result.source, className: 'bg-slate-400/15 text-slate-300' }
+    : null;
 
   useEffect(() => {
     if (!activeProject) return;
@@ -187,15 +197,9 @@ export default function AIPage() {
         <div className="min-h-96 rounded-2xl border border-slate-200 bg-slate-950 p-6 text-white shadow-sm">
           <div className="mb-5 flex items-center justify-between">
             <h2 className="font-semibold">AI result</h2>
-            {result?.source && (
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                result.source === 'gemini'
-                  ? 'bg-emerald-400/15 text-emerald-300'
-                  : result.source === 'cache'
-                    ? 'bg-blue-400/15 text-blue-300'
-                    : 'bg-amber-400/15 text-amber-300'
-              }`}>
-                {result.source === 'fallback' ? 'Offline rules' : result.source === 'gemini' ? 'Gemini' : 'Cache'}
+            {sourceBadge && (
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${sourceBadge.className}`}>
+                {sourceBadge.label}
               </span>
             )}
           </div>

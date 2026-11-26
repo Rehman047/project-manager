@@ -19,6 +19,7 @@ class AIEventItem(BaseModel):
 class AIEventStats(BaseModel):
     total: int
     gemini: int
+    groq: int
     cache: int
     fallback: int
     avg_duration_ms: float

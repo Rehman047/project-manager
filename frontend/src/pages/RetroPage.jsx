@@ -30,6 +30,7 @@ const COLUMNS = [
 
 const SOURCE_BADGES = {
   gemini: { label: 'Gemini', className: 'bg-emerald-100 text-emerald-700' },
+  groq: { label: 'Groq', className: 'bg-purple-100 text-purple-700' },
   cache: { label: 'Cache', className: 'bg-blue-100 text-blue-700' },
   fallback: { label: 'Offline rules', className: 'bg-amber-100 text-amber-800' },
 };

@@ -3,6 +3,7 @@ import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import requests
 from fastapi.testclient import TestClient
 
 from ai.gemini_service import GeminiAIService
@@ -16,24 +17,26 @@ from services.ai_event_service import record_event
 
 def test_gemini_service_sets_last_error_when_key_missing(monkeypatch):
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
     service = GeminiAIService()
     result = service.create_task("Fix login bug")
     assert result.source == "fallback"
-    assert service.last_error == "GEMINI_API_KEY not set"
+    assert service.last_error == "gemini not configured; groq not configured"
 
 
-def test_gemini_service_truncates_exception_error(monkeypatch):
+def test_gemini_service_records_short_provider_error(monkeypatch):
     monkeypatch.setattr(settings, "GEMINI_API_KEY", "fake-key")
+    monkeypatch.setattr(settings, "GROQ_API_KEY", "")
+    monkeypatch.setattr("ai.llm_providers.time.sleep", lambda _: None)
 
-    def boom(*args, **kwargs):
-        raise RuntimeError("X" * 450)
+    def timeout(*args, **kwargs):
+        raise requests.Timeout("request timed out")
 
-    monkeypatch.setattr("ai.gemini_service.requests.post", boom)
+    monkeypatch.setattr("ai.llm_providers.requests.post", timeout)
     service = GeminiAIService()
     result = service.create_task("Fix login bug")
     assert result.source == "fallback"
-    assert service.last_error is not None
-    assert len(service.last_error) == 300
+    assert service.last_error == "gemini timeout; groq not configured"
 
 
 def test_record_event_swallows_db_errors():
@@ -57,12 +60,12 @@ def test_ai_history_endpoint_requires_membership_and_returns_data(monkeypatch):
                 feature="create-task",
                 source="fallback",
                 duration_ms=15,
-                error="GEMINI_API_KEY not set",
+                error="gemini not configured; groq not configured",
                 user_name="Viewer",
             )
         ],
         total=1,
-        stats=AIEventStats(total=1, gemini=0, cache=0, fallback=1, avg_duration_ms=15.0),
+        stats=AIEventStats(total=1, gemini=0, groq=0, cache=0, fallback=1, avg_duration_ms=15.0),
     )
     monkeypatch.setattr("routers.ai.get_ai_history", lambda **kwargs: expected)
     app.dependency_overrides[get_current_user] = lambda: fake_user
@@ -74,6 +77,6 @@ def test_ai_history_endpoint_requires_membership_and_returns_data(monkeypatch):
         body = response.json()
         assert body["total"] == 1
         assert body["stats"]["fallback"] == 1
-        assert body["items"][0]["error"] == "GEMINI_API_KEY not set"
+        assert body["items"][0]["error"] == "gemini not configured; groq not configured"
     finally:
         app.dependency_overrides.clear()
