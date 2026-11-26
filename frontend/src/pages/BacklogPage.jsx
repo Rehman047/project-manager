@@ -8,6 +8,10 @@ import FilterBar from '../components/common/FilterBar';
 import CreateWorkItemModal from '../components/workitem/CreateWorkItemModal';
 import WorkItemRow from '../components/workitem/WorkItemRow';
 import SprintPanel from '../components/sprint/SprintPanel';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
 import useItemFilters from '../hooks/useItemFilters';
 import { useProjectStore } from '../store/projectStore';
 
@@ -17,6 +21,7 @@ export default function BacklogPage() {
   const [sprints, setSprints] = useState([]);
   const [members, setMembers] = useState([]);
   const [showModal, setShowModal] = useState(false);
+  const [groupByEpic, setGroupByEpic] = useState(false);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   useEffect(() => {
@@ -51,6 +56,17 @@ export default function BacklogPage() {
   if (!activeProject) return <Navigate replace to="/" />;
 
   const visibleBacklogItems = filterItems(backlogItems);
+  const epics = items.filter((item) => item.type === 'epic');
+  const epicIds = new Set(epics.map((epic) => epic.id));
+  const epicGroups = epics.map((epic) => ({
+    epic,
+    children: visibleBacklogItems.filter((item) => item.parent_id === epic.id && item.type !== 'epic'),
+  })).filter(({ epic, children }) => (
+    children.length > 0 || visibleBacklogItems.some((item) => item.id === epic.id)
+  ));
+  const ungroupedItems = visibleBacklogItems.filter((item) => (
+    item.type !== 'epic' && (!item.parent_id || !epicIds.has(item.parent_id))
+  ));
 
   const handleDrop = async ({ active, over }) => {
     if (!over || !sprints.some((sprint) => sprint.id === over.id)) return;
@@ -67,11 +83,25 @@ export default function BacklogPage() {
   };
 
   return (
-    <section>
-      <div className="mb-6 flex items-center justify-between">
-        <div><h1 className="text-2xl font-bold text-gray-900">Backlog</h1><p className="text-gray-500">{backlogItems.length} unscheduled work items</p></div>
-        <button className="rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" onClick={() => setShowModal(true)}>Create Task</button>
-      </div>
+    <section className="space-y-6">
+      <PageHeader
+        eyebrow="Planning"
+        title="Backlog"
+        subtitle={`${backlogItems.length} unscheduled work items`}
+        actions={(
+          <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-pressed={groupByEpic}
+            className={`rounded-xl border px-3 py-2.5 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 ${groupByEpic ? 'border-blue-200 bg-blue-50 text-blue-800' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+            onClick={() => setGroupByEpic((current) => !current)}
+          >
+            Group by epic
+          </button>
+          <Button onClick={() => setShowModal(true)}>Create Task</Button>
+          </div>
+        )}
+      />
       <FilterBar
         filters={filters}
         onChange={setFilter}
@@ -86,11 +116,37 @@ export default function BacklogPage() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
           <div className="space-y-3">
             {visibleBacklogItems.length === 0 ? (
-              <div className="rounded-xl border border-dashed bg-white p-10 text-center text-gray-500">
-                {backlogItems.length === 0 ? 'No backlog items yet.' : 'No backlog items match the current filters.'}
+              <Card>
+                <EmptyState
+                  title={backlogItems.length === 0 ? 'No backlog items yet.' : 'No backlog items match the current filters.'}
+                  description={backlogItems.length === 0 ? 'Create a work item to start planning.' : 'Try adjusting or clearing your filters.'}
+                />
+              </Card>
+            ) : groupByEpic ? (
+              <div className="space-y-4">
+                {epicGroups.map(({ epic, children }) => (
+                  <Card key={epic.id} className="overflow-hidden">
+                    <div className="border-b border-slate-100 bg-slate-50/70">
+                      <WorkItemRow item={epic} items={items} draggable={epic.sprint_id === null} />
+                    </div>
+                    <div className="divide-y divide-slate-100">
+                      {children.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+                    </div>
+                  </Card>
+                ))}
+                {ungroupedItems.length > 0 && (
+                  <Card className="overflow-hidden">
+                    <h2 className="border-b border-slate-100 bg-slate-50/70 px-4 py-3 text-sm font-semibold text-slate-800">No epic</h2>
+                    <div className="divide-y divide-slate-100">
+                      {ungroupedItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+                    </div>
+                  </Card>
+                )}
               </div>
             ) : (
-              visibleBacklogItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)
+              <Card className="divide-y divide-slate-100 overflow-hidden">
+                {visibleBacklogItems.map((item) => <WorkItemRow key={item.id} item={item} items={items} draggable />)}
+              </Card>
             )}
           </div>
           <div className="space-y-3">{sprints.map((sprint) => <SprintPanel key={sprint.id} sprint={sprint} />)}</div>
