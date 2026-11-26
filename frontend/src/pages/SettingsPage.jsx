@@ -4,6 +4,10 @@ import toast from 'react-hot-toast';
 
 import client from '../api/client';
 import InviteMemberModal from '../components/project/InviteMemberModal';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
 import useProjectRole from '../hooks/useProjectRole';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
@@ -143,60 +147,55 @@ export default function SettingsPage() {
 
   return (
     <section className="space-y-6">
-      <div>
-        <p className="mb-1 text-sm font-semibold text-blue-600">Configuration</p>
-        <h1 className="text-3xl font-bold text-slate-950">Project Settings</h1>
-        <p className="mt-2 text-slate-500">Manage project details, AI access, and team permissions.</p>
-      </div>
+      <PageHeader eyebrow="Configuration" title="Project Settings" subtitle="Manage project details, AI access, and team permissions." />
 
-      {/* General */}
-      <form onSubmit={handleSaveGeneral} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <form onSubmit={handleSaveGeneral} className="space-y-4">
+        <Card className="space-y-4 p-6">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">General</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">General</h2>
             <p className="text-sm text-slate-500">Update project name and description.</p>
           </div>
           {!roleLoading && !canEditGeneral && (
-            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">Read-only</span>
+            <span className="rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800">Read-only</span>
           )}
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Project name</label>
+          <label className="mb-1.5 block text-sm font-medium text-blue-900">Project name</label>
           <input
             required
             disabled={!canEditGeneral || savingGeneral}
-            className="w-full rounded-lg border border-slate-200 p-3 text-sm disabled:bg-slate-50 disabled:text-slate-500"
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500"
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
         </div>
         <div>
-          <label className="mb-1.5 block text-sm font-medium text-slate-700">Description</label>
+          <label className="mb-1.5 block text-sm font-medium text-blue-900">Description</label>
           <textarea
             rows={3}
             disabled={!canEditGeneral || savingGeneral}
-            className="w-full rounded-lg border border-slate-200 p-3 text-sm disabled:bg-slate-50 disabled:text-slate-500"
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
         </div>
         {canEditGeneral && (
           <div>
-            <button
+            <Button
               type="submit"
               disabled={savingGeneral || !name.trim()}
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               {savingGeneral ? 'Saving…' : 'Save changes'}
-            </button>
+            </Button>
           </div>
         )}
+        </Card>
       </form>
 
-      {/* AI Features */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-6">
         <div className="max-w-xl">
-          <h2 className="text-lg font-semibold text-slate-900">AI Features</h2>
+          <h2 className="text-lg font-semibold tracking-tight text-slate-900">AI Features</h2>
           <p className="mt-1 text-sm text-slate-500">
             Enable or disable Gemini and offline AI assistants for this project. When off, AI endpoints return 403.
           </p>
@@ -209,7 +208,7 @@ export default function SettingsPage() {
           disabled={!canManageAI || togglingAI}
           onClick={handleToggleAI}
           className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
-            aiEnabled ? 'bg-blue-600' : 'bg-slate-300'
+            aiEnabled ? 'bg-blue-600' : 'bg-blue-200'
           } ${!canManageAI ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
         >
           <span
@@ -218,27 +217,26 @@ export default function SettingsPage() {
             }`}
           />
         </button>
-      </div>
+      </Card>
 
-      {/* Members and Roles */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+      <Card className="p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Members and Roles</h2>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">Members and Roles</h2>
             <p className="text-sm text-slate-500">View members and manage access levels.</p>
           </div>
           {canManageMembers && (
-            <button
+            <Button
+              size="sm"
               type="button"
               onClick={() => setShowInvite(true)}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
             >
               + Invite member
-            </button>
+            </Button>
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        {members.length === 0 ? <EmptyState title="No project members found" description="Invite teammates to collaborate on this project." /> : <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
             <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
@@ -252,8 +250,8 @@ export default function SettingsPage() {
                 const isProjectOwner = project && String(member.user_id) === String(project.owner_id);
                 const isSelf = currentUser && String(member.user_id) === String(currentUser.id);
                 return (
-                  <tr key={member.user_id}>
-                    <td className="px-4 py-3 font-medium text-slate-900">
+                  <tr key={member.user_id} className="transition-colors hover:bg-blue-50/50">
+                    <td className="px-4 py-3 font-medium text-blue-900">
                       <span>{member.user_name}</span>
                       {isProjectOwner && (
                         <span className="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700">
@@ -267,7 +265,7 @@ export default function SettingsPage() {
                         disabled={!canChangeRoles || isProjectOwner || updatingMemberId === member.user_id}
                         value={member.role}
                         onChange={(event) => handleRoleChange(member.user_id, event.target.value)}
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-sm capitalize disabled:bg-slate-50 disabled:text-slate-500"
+                        className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm capitalize focus:border-blue-500 focus:ring-4 focus:ring-blue-100 disabled:bg-slate-50 disabled:text-slate-500"
                       >
                         {ROLES.map((item) => (
                           <option key={item.value} value={item.value}>
@@ -279,14 +277,15 @@ export default function SettingsPage() {
                     {canManageMembers && (
                       <td className="px-4 py-3 text-right">
                         {!isProjectOwner && !isSelf ? (
-                          <button
+                          <Button
                             type="button"
+                            variant="danger"
+                            size="sm"
                             disabled={updatingMemberId === member.user_id}
                             onClick={() => handleRemoveMember(member)}
-                            className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                           >
                             Remove
-                          </button>
+                          </Button>
                         ) : (
                           <span className="text-xs text-slate-400">—</span>
                         )}
@@ -297,12 +296,12 @@ export default function SettingsPage() {
               })}
             </tbody>
           </table>
-        </div>
-      </div>
+        </div>}
+      </Card>
 
-      {/* Danger Zone */}
       {isOwner && (
-        <form onSubmit={handleDeleteProject} className="space-y-4 rounded-xl border border-rose-200 bg-rose-50/40 p-6 shadow-sm">
+        <form onSubmit={handleDeleteProject}>
+          <Card className="space-y-4 border border-rose-200 bg-rose-50/40 p-6">
           <div>
             <h2 className="text-lg font-semibold text-rose-700">Danger zone</h2>
             <p className="mt-1 text-sm text-rose-700/80">
@@ -315,16 +314,17 @@ export default function SettingsPage() {
               placeholder={project?.name || 'Project name'}
               value={confirmName}
               onChange={(event) => setConfirmName(event.target.value)}
-              className="min-w-[240px] flex-1 rounded-lg border border-rose-200 bg-white p-2.5 text-sm"
+              className="min-w-[240px] flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
             />
-            <button
+            <Button
               type="submit"
+              variant="danger"
               disabled={deleting || confirmName !== project?.name}
-              className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deleting ? 'Deleting…' : 'Delete project'}
-            </button>
+            </Button>
           </div>
+          </Card>
         </form>
       )}
 

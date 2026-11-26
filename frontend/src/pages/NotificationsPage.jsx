@@ -2,6 +2,10 @@ import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import NotificationItem from "../components/notifications/NotificationItem";
 import api from "../api/client";
+import Button from "../components/ui/Button";
+import Card from "../components/ui/Card";
+import EmptyState from "../components/ui/EmptyState";
+import PageHeader from "../components/ui/PageHeader";
 import { useNotificationStore } from "../store/notificationStore";
 import { useProjectStore } from "../store/projectStore";
 
@@ -46,21 +50,24 @@ export default function NotificationsPage() {
   const hasUnread = items.some((item) => !item.read);
 
   return (
-    <main className="space-y-4 p-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Notifications</h1>
-        <button
+    <main className="space-y-6">
+      <PageHeader
+        eyebrow="Workspace"
+        title="Notifications"
+        subtitle="Stay up to date with activity across your projects."
+        actions={<Button
           type="button"
           disabled={!hasUnread}
           onClick={markAllAsRead}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          variant="secondary"
+          size="sm"
         >
           Mark all as read
-        </button>
-      </div>
+        </Button>}
+      />
       {items.length === 0
-        ? <div className="rounded-xl border border-dashed bg-white p-10 text-center text-slate-500">No notifications yet.</div>
-        : items.map((item) => (
+        ? <Card><EmptyState title="No notifications yet" description="New activity will appear here." /></Card>
+        : <div className="space-y-3">{items.map((item) => (
           <NotificationItem
             key={item.id}
             notification={item}
@@ -68,7 +75,7 @@ export default function NotificationsPage() {
             project={projects.find((project) => project.id === item.project_id)}
             onOpenProject={setActiveProject}
           />
-        ))}
+        ))}</div>}
     </main>
   );
 }

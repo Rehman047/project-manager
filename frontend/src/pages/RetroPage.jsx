@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { Activity, CheckCircle2, Sparkles, Target, TrendingUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import EmptyState from '../components/ui/EmptyState';
+import PageHeader from '../components/ui/PageHeader';
+import Skeleton from '../components/ui/Skeleton';
+import StatCard from '../components/ui/StatCard';
 import useProjectRole from '../hooks/useProjectRole';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
@@ -204,20 +211,19 @@ export default function RetroPage() {
   };
 
   const facts = retro?.sprint;
-  const aiBadge = aiDraft ? SOURCE_BADGES[aiDraft.source] || { label: aiDraft.source, className: 'bg-slate-100 text-slate-700' } : null;
+  const aiBadge = aiDraft ? SOURCE_BADGES[aiDraft.source] || { label: aiDraft.source, className: 'bg-blue-100 text-blue-800' } : null;
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="mb-1 text-sm font-semibold text-blue-600">Continuous improvement</p>
-          <h1 className="text-3xl font-bold text-slate-950">Sprint Retrospective</h1>
-          <p className="mt-2 text-slate-500">Reflect on sprint delivery and turn improvements into backlog tasks.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+      <PageHeader
+        eyebrow="Continuous improvement"
+        title="Sprint Retrospective"
+        subtitle="Reflect on sprint delivery and turn improvements into backlog tasks."
+        actions={(
+          <div className="flex flex-wrap items-center gap-3">
           <select
             aria-label="Select sprint"
-            className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 shadow-sm"
+            className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 shadow-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
             value={selectedSprintId}
             onChange={(event) => {
               setSelectedSprintId(event.target.value);
@@ -231,22 +237,21 @@ export default function RetroPage() {
             ))}
           </select>
           {canAdd && (
-            <button
+            <Button
               type="button"
-              disabled={loadingAI || !selectedSprintId}
+              loading={loadingAI}
+              disabled={!selectedSprintId}
               onClick={handleGenerateAIDraft}
-              className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {loadingAI ? 'Drafting…' : '✦ AI draft'}
-            </button>
+              <Sparkles size={17} /> {loadingAI ? 'Drafting…' : 'AI draft'}
+            </Button>
           )}
-        </div>
-      </div>
+          </div>
+        )}
+      />
 
       {sprints.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
-          No sprints found for this project yet.
-        </div>
+        <Card><EmptyState title="No sprints found for this project yet." description="Create a sprint to start a retrospective." icon={Activity} /></Card>
       ) : (
         <>
           {isPlanned && (
@@ -257,30 +262,18 @@ export default function RetroPage() {
 
           {facts && (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Committed points</p>
-                <p className="mt-2 text-3xl font-bold text-slate-950">{facts.committed_points}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Completed points</p>
-                <p className="mt-2 text-3xl font-bold text-slate-950">{facts.completed_points}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Velocity</p>
-                <p className="mt-2 text-3xl font-bold text-slate-950">{facts.velocity}</p>
-              </div>
-              <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Completion</p>
-                <p className="mt-2 text-3xl font-bold text-blue-600">{facts.completion_percent}%</p>
-              </div>
+              <StatCard label="Committed points" value={facts.committed_points} icon={Target} />
+              <StatCard label="Completed points" value={facts.completed_points} icon={CheckCircle2} />
+              <StatCard label="Velocity" value={facts.velocity} icon={TrendingUp} />
+              <StatCard label="Completion" value={`${facts.completion_percent}%`} icon={Activity} />
             </div>
           )}
 
           {aiDraft && (
-            <div className="space-y-4 rounded-xl border border-blue-200 bg-blue-50/40 p-5 shadow-sm">
+            <Card className="space-y-4 border-l-4 border-blue-500 bg-blue-50/40 p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <h2 className="text-base font-semibold text-slate-900">AI Retrospective Draft</h2>
+                  <h2 className="text-base font-semibold text-blue-900">AI Retrospective Draft</h2>
                   {aiBadge && (
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${aiBadge.className}`}>
                       {aiBadge.label}
@@ -301,19 +294,20 @@ export default function RetroPage() {
                   { draftKey: 'improve', category: 'improve', label: 'What to improve' },
                   { draftKey: 'actions', category: 'action', label: 'Action items' },
                 ].map((group) => (
-                  <div key={group.draftKey} className="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
+                  <div key={group.draftKey} className="space-y-2 rounded-xl bg-white p-3 ring-1 ring-slate-900/5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{group.label}</p>
                     {aiDraft[group.draftKey]?.length ? (
                       aiDraft[group.draftKey].map((text, idx) => (
-                        <div key={`${group.draftKey}-${idx}`} className="flex items-start justify-between gap-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700">
+                        <div key={`${group.draftKey}-${idx}`} className="flex items-start justify-between gap-2 rounded-lg bg-blue-50 p-2.5 text-xs text-slate-700">
                           <span>{text}</span>
-                          <button
+                          <Button
+                            size="sm"
+                            className="shrink-0"
                             type="button"
                             onClick={() => handleAddSuggestion(group.draftKey, group.category, idx, text)}
-                            className="shrink-0 rounded bg-blue-600 px-2 py-1 font-semibold text-white hover:bg-blue-700"
                           >
                             Add
-                          </button>
+                          </Button>
                         </div>
                       ))
                     ) : (
@@ -322,27 +316,27 @@ export default function RetroPage() {
                   </div>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
 
-          <div className="grid gap-5 lg:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-3">
             {COLUMNS.map((col) => {
               const items = retro?.[col.key] || [];
               return (
-                <div key={col.key} className="flex flex-col rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <div className={`flex items-center justify-between rounded-t-xl border-b px-4 py-3 ${col.headerBg}`}>
+                <Card key={col.key} className="flex flex-col overflow-hidden">
+                  <div className={`flex items-center justify-between border-b px-4 py-3 ${col.headerBg}`}>
                     <h2 className="font-semibold">{col.title}</h2>
                     <span className="rounded-full bg-white/80 px-2.5 py-0.5 text-xs font-semibold">{items.length}</span>
                   </div>
 
                   <div className="flex-1 space-y-3 p-4">
                     {loading && !retro ? (
-                      <p className="text-sm text-slate-400">Loading…</p>
+                      <div className="space-y-2"><Skeleton className="h-16" /><Skeleton className="h-16" /></div>
                     ) : items.length === 0 ? (
                       <p className="text-sm text-slate-400">No items yet.</p>
                     ) : (
                       items.map((item) => (
-                        <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                        <div key={item.id} className="rounded-lg border border-blue-100 bg-blue-50/70 p-3">
                           <div className="flex items-start gap-2.5">
                             {col.key === 'action' && (
                               <input
@@ -350,7 +344,7 @@ export default function RetroPage() {
                                 checked={item.done}
                                 disabled={!canModifyItem(item)}
                                 onChange={() => handleToggleDone(item)}
-                                className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed"
+                                className="mt-1 h-4 w-4 rounded border-blue-300 text-blue-600 focus:ring-blue-500 disabled:cursor-not-allowed"
                                 aria-label="Mark action item done"
                               />
                             )}
@@ -387,7 +381,7 @@ export default function RetroPage() {
                   </div>
 
                   {canAdd && (
-                    <form onSubmit={(event) => handleFormSubmit(event, col.key)} className="border-t border-slate-100 p-4">
+                    <form onSubmit={(event) => handleFormSubmit(event, col.key)} className="border-t border-blue-100 p-4">
                       <div className="flex gap-2">
                         <input
                           type="text"
@@ -396,19 +390,20 @@ export default function RetroPage() {
                           onChange={(event) =>
                             setDrafts((current) => ({ ...current, [col.key]: event.target.value }))
                           }
-                          className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-blue-500"
+                          className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                         />
-                        <button
+                        <Button
+                          size="sm"
                           type="submit"
                           disabled={submitting === col.key || !drafts[col.key].trim()}
-                          className={`rounded-lg px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-50 ${col.accentBtn}`}
+                          className={col.accentBtn}
                         >
                           Add
-                        </button>
+                        </Button>
                       </div>
                     </form>
                   )}
-                </div>
+                </Card>
               );
             })}
           </div>

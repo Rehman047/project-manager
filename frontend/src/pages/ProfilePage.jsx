@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 
 import client from '../api/client';
+import Button from '../components/ui/Button';
+import Card from '../components/ui/Card';
+import PageHeader from '../components/ui/PageHeader';
 import { useAuthStore } from '../store/authStore';
 import { useProjectStore } from '../store/projectStore';
 
@@ -77,23 +80,20 @@ export default function ProfilePage() {
   };
 
   return (
-    <section className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <p className="mb-1 text-sm font-semibold text-blue-600">Account</p>
-        <h1 className="text-3xl font-bold text-slate-950">Profile &amp; Security</h1>
-        <p className="mt-2 text-slate-500">Manage your display name, password, and account lifecycle.</p>
-      </div>
+    <section className="mx-auto max-w-5xl space-y-6">
+      <PageHeader eyebrow="Account" title="Profile &amp; Security" subtitle="Manage your display name, password, and account lifecycle." />
 
-      {/* Edit Name */}
-      <form onSubmit={handleRename} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Profile details</h2>
+      <div className="grid gap-6 lg:grid-cols-2">
+      <form onSubmit={handleRename} className="space-y-4">
+        <Card className="space-y-4 p-6">
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">Profile details</h2>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">Email</label>
           <input
             type="email"
             disabled
             value={user?.email || ''}
-            className="w-full rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500"
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-sm text-slate-600"
           />
         </div>
         <div>
@@ -103,21 +103,21 @@ export default function ProfilePage() {
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="w-full rounded-lg border border-slate-200 p-3 text-sm"
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
         </div>
-        <button
+        <Button
           type="submit"
           disabled={savingName || !name.trim()}
-          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {savingName ? 'Saving…' : 'Save name'}
-        </button>
+        </Button>
+        </Card>
       </form>
 
-      {/* Change Password */}
-      <form onSubmit={handleChangePassword} className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-slate-900">Change password</h2>
+      <form onSubmit={handleChangePassword} className="space-y-4">
+        <Card className="space-y-4 p-6">
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">Change password</h2>
         <div>
           <label className="mb-1.5 block text-sm font-medium text-slate-700">Current password</label>
           <input
@@ -125,7 +125,7 @@ export default function ProfilePage() {
             required
             value={currentPassword}
             onChange={(event) => setCurrentPassword(event.target.value)}
-            className="w-full rounded-lg border border-slate-200 p-3 text-sm"
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
         </div>
         <div>
@@ -136,20 +136,20 @@ export default function ProfilePage() {
             minLength={8}
             value={newPassword}
             onChange={(event) => setNewPassword(event.target.value)}
-            className="w-full rounded-lg border border-slate-200 p-3 text-sm"
+            className="w-full rounded-xl border border-slate-300 p-3 text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
           />
         </div>
-        <button
+        <Button
           type="submit"
           disabled={savingPassword}
-          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {savingPassword ? 'Updating…' : 'Update password'}
-        </button>
+        </Button>
+        </Card>
       </form>
+      </div>
 
-      {/* Danger Zone */}
-      <form onSubmit={handleDeleteAccount} className="space-y-4 rounded-xl border border-rose-200 bg-rose-50/40 p-6 shadow-sm">
+      <form onSubmit={handleDeleteAccount} className="space-y-4 rounded-2xl bg-rose-50/40 p-6 ring-1 ring-rose-200">
         <div>
           <h2 className="text-lg font-semibold text-rose-700">Danger zone</h2>
           <p className="mt-1 text-sm text-rose-700/80">
@@ -163,15 +163,15 @@ export default function ProfilePage() {
             placeholder="Confirm with your password"
             value={deletePassword}
             onChange={(event) => setDeletePassword(event.target.value)}
-            className="min-w-[240px] flex-1 rounded-lg border border-rose-200 bg-white p-2.5 text-sm"
+            className="min-w-[240px] flex-1 rounded-xl border border-rose-200 bg-white p-2.5 text-sm focus:border-rose-500 focus:ring-4 focus:ring-rose-100"
           />
-          <button
+          <Button
             type="submit"
+            variant="danger"
             disabled={deleting || !deletePassword}
-            className="rounded-lg bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {deleting ? 'Deleting…' : 'Delete account'}
-          </button>
+          </Button>
         </div>
       </form>
     </section>
